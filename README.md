@@ -8,6 +8,7 @@ Personal collection of AI agent skills. Each skill lives in `.agents/skills/<nam
 | `auditing-3d-geometry` | Verify 3D models are connected, clean and match references before calling them done |
 | `blender-3d-modeling` | Modeling, texturing, rigging, simulation, rendering and export in Blender |
 | `code-design-refactoring` | Code smells, refactorings, SOLID and design patterns |
+| `game-engine-architecture` | How AAA game engines are built: memory, concurrency, math, rendering, animation, physics, audio and gameplay systems, with review checklists |
 | `hard-surface-props` | Game-art briefs for hard-surface props, vehicles and mechanical rigs driven over a Blender MCP |
 | `hard-surface-toolkit` | Cutters, bevels and weighted normals for hard-surface parts, with a bpy toolkit and shading gates |
 | `image-to-sculpt` | One image to a watertight sculpt measured against it, with registered generated views, Blender replay, films and exports |
