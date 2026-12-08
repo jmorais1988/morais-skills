@@ -2,7 +2,14 @@
 
 Orchestrator + Executor recipes across Antigravity's four surfaces: `plan_execute_protocol` (T1), `run_workflow` Python DAGs (T2), `/swarm` (T3), and the `google-antigravity` Python SDK.
 
-Model tier note (from [`subagent-models`](../../subagent-models/SKILL.md)): Antigravity's `invoke_subagent` and `run_workflow` `model` argument accepts the enum `flash_lite | flash | pro | inherit` (not raw API model IDs). When the parent session runs **Gemini 4 Carbon**, pass `model="inherit"` for Judgment/High-stakes agents — passing `model="pro"` steps down below Carbon.
+Model tier note (from [`subagent-models`](../../subagent-models/SKILL.md)): Antigravity's `invoke_subagent` and `run_workflow` `model` argument accepts the fixed enum `flash_lite | flash | pro | inherit` (not raw API model IDs). In two-phase Plan/Execute mode (`plan_execute_protocol`), `exit_plan_mode` steps the execution turn down one rung from `Model Selection`:
+
+| Session `Model Selection` | Planning turn | Execution turn | `Model: "inherit"` (from execution) | `Model: "pro"` (from execution) |
+|---|---|---|---|---|
+| **Gemini 4 Carbon** | Gemini 4 Carbon | **Gemini 4 Neon** | **Gemini 4 Neon** (use for Judgment / High-stakes) | **Gemini 4 Hydrogen** (steps down!) |
+| **Gemini 4 Neon** | Gemini 4 Neon | **Gemini 4 Hydrogen** | **Gemini 4 Hydrogen** | **Gemini 4 Hydrogen** |
+
+Verify the resolved model on the first spawn of a session or phase by reading the `model` field of the first `PLANNER_RESPONSE` line in the subagent's `transcript.jsonl`. If a session's execution turn sits below the model the user requested, inform the user to raise `Model Selection` instead of passing `model="pro"`.
 
 ---
 
