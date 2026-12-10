@@ -62,12 +62,12 @@ Use same-family routing by default from [`subagent-models`](../../subagent-model
 
 | Runtime (Headless CLI) | Default Builder | Tricky Builder (state-machine / concurrency / security) | Routine Reviewer (UI / settings / tooling) | Standard Reviewer (core / multi-module / cross-cutting) | High-Risk Reviewer (security / concurrency / data-loss / sync) |
 | --- | --- | --- | --- | --- | --- |
-| **Antigravity (`agy -p`)** | `--model gemini-4-hydrogen-high --mode auto` | `--model gemini-4-hydrogen-xhigh --mode auto` | `--model gemini-4-neon-medium --mode plan` | `--model gemini-4-neon-high --mode plan` | `--model gemini-4-neon-xhigh --mode plan` *(or `gemini-4-carbon-high`)* |
+| **Antigravity (`agy ... -p`)** | `--model gemini-4-hydrogen-high --print-timeout 0` | `--model gemini-4-hydrogen-xhigh --print-timeout 0` | `--model gemini-4-neon-medium --mode plan` | `--model gemini-4-neon-high --mode plan` | `--model gemini-4-neon-xhigh --mode plan` *(or `gemini-4-carbon-high`)* |
 | **Claude Code (`claude -p`)** | `--model claude-sonnet-5-5 --effort high` | `--model claude-opus-5-5 --effort high` | `--model claude-sonnet-5-5 --effort medium` | `--model claude-fable-5-2 --effort high` | `--model claude-fable-5-2 --effort xhigh` |
 | **Codex CLI (`codex exec`)** | `-m gpt-6.2-sol -c model_reasoning_effort=high -s workspace-write` | `-m gpt-6.2-astra -c model_reasoning_effort=high -s workspace-write` | `-m gpt-6.2-sol -c model_reasoning_effort=medium -s read-only` | `-m gpt-6.2-astra -c model_reasoning_effort=high -s read-only` | `-m gpt-6.2-astra -c model_reasoning_effort=xhigh -s read-only` |
 | **OpenCode (`opencode run`)** | `-m <family-workhorse> --variant high` | `-m <family-frontier> --variant high` | `-m <family-frontier> --variant medium` | `-m <family-frontier> --variant high` | `-m <family-frontier> --variant xhigh` *(or `high`/`max` per vendor cap)* |
 
-- Always pass a generous timeout (e.g., `--print-timeout 20m` in `agy`) for builders that execute full local test suites.
+- In `agy`, put all flags **before** `-p "<prompt>"` (`-p` takes the next argument as the prompt), and pass `--print-timeout 0` (wait until completion) for builders that contend on a shared build/test lock (`--mode auto` is account-gated; omit it unless available).
 - Remember vendor effort ceilings from [`subagent-models`](../../subagent-models/SKILL.md) (`gemini-4-carbon` caps at `high`; `gpt-6.2-*` and `gemini-4-*` reject `none`).
 
 ---

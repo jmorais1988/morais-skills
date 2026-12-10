@@ -156,20 +156,21 @@ Use `/swarm` only when the user invokes `/swarm` or a swarm is already active.
 
 ## 4. T4: Headless `agy -p` Subprocesses (Exact Model + Effort Pinning)
 
-When you need exact model and reasoning-effort pinning per worker (for example, `gemini-4-hydrogen-high` builders and risk-tiered `gemini-4-neon-{medium,high,xhigh}` reviewers) instead of `invoke_subagent`'s fixed `flash_lite | flash | pro | inherit` enum, spawn headless `agy -p` subprocesses directly in each slice's `git worktree`:
+When you need exact model and reasoning-effort pinning per worker (for example, `gemini-4-hydrogen-high` builders and risk-tiered `gemini-4-neon-{medium,high,xhigh}` reviewers) instead of `invoke_subagent`'s fixed `flash_lite | flash | pro | inherit` enum, spawn headless `agy` subprocesses directly in each slice's `git worktree`:
 
 - `agy` uses the subprocess working directory (`cwd`) as its workspace — run each builder with `cwd` set to its worktree.
+- **Flag ordering matters:** `-p` takes the immediately following argument as its prompt, so put all flags (`--model`, `--mode`, `--print-timeout`, `--add-dir`, etc.) **before** `-p "<prompt>"` (never `agy -p --model ...`).
 - Run `agy models` to verify exact model+effort IDs available in the active account (e.g., `gemini-4-hydrogen-high`, `gemini-4-hydrogen-xhigh`, `gemini-4-neon-medium`, `gemini-4-neon-high`, `gemini-4-neon-xhigh`, `gemini-4-carbon-high`, `claude-sonnet-5-5-high`, `claude-opus-5-5-high`).
-- Pass `--mode auto --print-timeout 20m` (add `--dangerously-skip-permissions` only when unattended lock/test commands require auto-approval, and `--output-format json --json-schema ...` when structured return JSON is needed).
+- Pass `--print-timeout 0` (wait until the turn completes; avoid short timeouts like `20m` when parallel builders contend on a shared build/test lock, since queue waits can push healthy builders past the deadline). Omit `--mode auto` unless confirmed available on the account (it warns and falls back to default mode otherwise); add `--dangerously-skip-permissions` when unattended lock/test commands require auto-approval, and `--output-format json --json-schema ...` when structured return JSON is needed.
 
 ### Isolated Builder (inside worktree `cwd`)
 
 ```bash
-agy -p \
+agy \
   --model gemini-4-hydrogen-high \
-  --mode auto \
-  --print-timeout 20m \
-  "Execute this ticket brief strictly inside your worktree, using TDD and committing small steps on your branch..."
+  --print-timeout 0 \
+  --dangerously-skip-permissions \
+  -p "Execute this ticket brief strictly inside your worktree, using TDD and committing small steps on your branch..."
 ```
 
 Use `--model gemini-4-hydrogen-xhigh` for tricky state-machine, concurrency, or security tickets.
@@ -177,11 +178,11 @@ Use `--model gemini-4-hydrogen-xhigh` for tricky state-machine, concurrency, or 
 ### Read-Only Merge Reviewer (inspecting git diff from outside or without touching the frozen worktree)
 
 ```bash
-agy -p \
+agy \
   --model gemini-4-neon-high \
   --mode plan \
   --print-timeout 15m \
-  "Run a two-axis review (Standards + Spec) of git diff main...${REBASED_SHA} from git only. Do not edit any files."
+  -p "Run a two-axis review (Standards + Spec) of git diff main...${REBASED_SHA} from git only. Do not edit any files."
 ```
 
 Pick `gemini-4-neon-medium` for routine UI/tooling, `gemini-4-neon-high` for core/multi-module logic, and `gemini-4-neon-xhigh` (or `gemini-4-carbon-high`) for security, concurrency, or data-loss changes.
