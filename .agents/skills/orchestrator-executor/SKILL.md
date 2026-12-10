@@ -1,6 +1,6 @@
 ---
 name: orchestrator-executor
-description: Four-role Orchestrator + Executor multi-agent architectures (Scout, Orchestrator, Executor, Verifier) - topology selection, self-contained slice briefs, Re-plan escalation triggers, git worktree isolation, cross-family verification, and harness playbooks for Antigravity, Claude Code, Codex CLI, OpenCode, and LangGraph. Use when designing, running, or reviewing multi-agent coding pipelines, plan-then-execute workflows, parallel fan-out migrations, or agent swarms.
+description: Four-role Orchestrator + Executor multi-agent architectures (Scout, Orchestrator, Executor, Verifier) - topology selection, self-contained slice briefs, Re-plan escalation triggers, git worktree isolation, parallel ticket wave pipelines with merge-time review and gate, cross-family verification, and harness playbooks for Antigravity, Claude Code, Codex CLI, OpenCode, and LangGraph. Use when designing, running, or reviewing multi-agent coding pipelines, parallel ticket waves, plan-then-execute workflows, parallel fan-out migrations, or agent swarms.
 ---
 
 Separate planning, scouting, execution, and verification so frontier intelligence governs architecture and sign-off while high-throughput workhorses run isolated edit-and-test loops. Keep [`subagent-models`](../subagent-models/SKILL.md) as the single source of truth for per-vendor model rankings, published API model IDs, effort parameter names, and always-thinking HTTP-400 guardrails.
@@ -122,7 +122,8 @@ Read the reference matching your active runtime before writing configs, workflow
 
 | Playbook | When to read |
 |---|---|
-| [`references/antigravity.md`](references/antigravity.md) | Running `plan_execute_protocol`, `run_workflow` Python DAGs, `/swarm` boards, or the `google-antigravity` SDK |
+| [`references/parallel-ticket-pipeline.md`](references/parallel-ticket-pipeline.md) | Running wave-based parallel ticket implementation across git worktrees with single merge-time review + gate, risk-tiered reviewer models, and serialized landing |
+| [`references/antigravity.md`](references/antigravity.md) | Running `plan_execute_protocol`, `run_workflow` Python DAGs, `/swarm` boards, headless `agy -p` subprocesses, or the `google-antigravity` SDK |
 | [`references/claude-code.md`](references/claude-code.md) | Configuring `.claude/agents/*.md`, `opusplan`, Agent Teams, or headless `claude -p --worktree` pipelines |
 | [`references/codex-cli.md`](references/codex-cli.md) | Setting up `.codex/config.toml` and `git worktree` fan-out via `codex exec` |
 | [`references/opencode.md`](references/opencode.md) | Configuring `opencode.json`, `.opencode/agents/*.md`, reasoning variants, and `opencode run` |

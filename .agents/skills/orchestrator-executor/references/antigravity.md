@@ -1,6 +1,6 @@
 # Antigravity Playbook
 
-Orchestrator + Executor recipes across Antigravity's four surfaces: `plan_execute_protocol` (T1), `run_workflow` Python DAGs (T2), `/swarm` (T3), and the `google-antigravity` Python SDK.
+Orchestrator + Executor recipes across Antigravity's five surfaces: `plan_execute_protocol` (T1), `run_workflow` Python DAGs (T2), `/swarm` (T3), headless `agy -p` subprocesses (T4), and the `google-antigravity` Python SDK.
 
 Model tier note (from [`subagent-models`](../../subagent-models/SKILL.md)): Antigravity's `invoke_subagent` and `run_workflow` `model` argument accepts the fixed enum `flash_lite | flash | pro | inherit` (not raw API model IDs). In two-phase Plan/Execute mode (`plan_execute_protocol`), `exit_plan_mode` steps the execution turn down one rung from `Model Selection`:
 
@@ -154,7 +154,41 @@ Use `/swarm` only when the user invokes `/swarm` or a swarm is already active.
 
 ---
 
-## 4. Google Antigravity Python SDK (`google-antigravity`)
+## 4. T4: Headless `agy -p` Subprocesses (Exact Model + Effort Pinning)
+
+When you need exact model and reasoning-effort pinning per worker (for example, `gemini-4-hydrogen-high` builders and risk-tiered `gemini-4-neon-{medium,high,xhigh}` reviewers) instead of `invoke_subagent`'s fixed `flash_lite | flash | pro | inherit` enum, spawn headless `agy -p` subprocesses directly in each slice's `git worktree`:
+
+- `agy` uses the subprocess working directory (`cwd`) as its workspace — run each builder with `cwd` set to its worktree.
+- Run `agy models` to verify exact model+effort IDs available in the active account (e.g., `gemini-4-hydrogen-high`, `gemini-4-hydrogen-xhigh`, `gemini-4-neon-medium`, `gemini-4-neon-high`, `gemini-4-neon-xhigh`, `gemini-4-carbon-high`, `claude-sonnet-5-5-high`, `claude-opus-5-5-high`).
+- Pass `--mode auto --print-timeout 20m` (add `--dangerously-skip-permissions` only when unattended lock/test commands require auto-approval, and `--output-format json --json-schema ...` when structured return JSON is needed).
+
+### Isolated Builder (inside worktree `cwd`)
+
+```bash
+agy -p \
+  --model gemini-4-hydrogen-high \
+  --mode auto \
+  --print-timeout 20m \
+  "Execute this ticket brief strictly inside your worktree, using TDD and committing small steps on your branch..."
+```
+
+Use `--model gemini-4-hydrogen-xhigh` for tricky state-machine, concurrency, or security tickets.
+
+### Read-Only Merge Reviewer (inspecting git diff from outside or without touching the frozen worktree)
+
+```bash
+agy -p \
+  --model gemini-4-neon-high \
+  --mode plan \
+  --print-timeout 15m \
+  "Run a two-axis review (Standards + Spec) of git diff main...${REBASED_SHA} from git only. Do not edit any files."
+```
+
+Pick `gemini-4-neon-medium` for routine UI/tooling, `gemini-4-neon-high` for core/multi-module logic, and `gemini-4-neon-xhigh` (or `gemini-4-carbon-high`) for security, concurrency, or data-loss changes.
+
+---
+
+## 5. Google Antigravity Python SDK (`google-antigravity`)
 
 For custom Python Orchestrator + Executor applications built on the SDK:
 
