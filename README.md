@@ -7,7 +7,7 @@ Personal collection of AI agent skills. Each skill lives in `.agents/skills/<nam
 | `anymachine` | Reference-first order of work for building machines and many-part props in Blender as one build script |
 | `auditing-3d-geometry` | Verify 3D models are connected, clean and match references before calling them done |
 | `blender-3d-modeling` | Modeling, texturing, rigging, simulation, rendering and export in Blender |
-| `code-design-refactoring` | Code smells, refactorings, SOLID and design patterns |
+| `code-design-refactoring` | Code smells, behavior-preserving refactorings, modern design principles, patterns, LLM pitfalls, characterization tests and incremental migrations |
 | `game-engine-architecture` | How AAA game engines are built: memory, concurrency, math, rendering, animation, physics, audio and gameplay systems, with review checklists |
 | `hard-surface-props` | Game-art briefs for hard-surface props, vehicles and mechanical rigs driven over a Blender MCP |
 | `hard-surface-toolkit` | Cutters, bevels and weighted normals for hard-surface parts, with a bpy toolkit and shading gates |

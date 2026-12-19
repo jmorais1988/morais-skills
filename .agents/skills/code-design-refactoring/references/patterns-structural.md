@@ -20,6 +20,7 @@ How to assemble objects into larger structures that stay flexible. Most are one 
 **Use when**: dividing a monolith that contains several variants of some functionality; extending a type in orthogonal dimensions; implementations must be switchable at runtime.
 **Non-obvious**: "Abstraction" and "implementation" here are *layers* (GUI over OS API, domain over infrastructure), not language keywords. Runtime switching is a side effect, not the point, and the reason it gets mistaken for Strategy. Designed up front, unlike Adapter.
 **Trade-offs**: (+) platform independence, each side extensible alone. (−) pure overhead on a cohesive type with only one real dimension.
+**Lighter form**: a struct/module holding an injected port interface, trait object, or callback table.
 
 ## Composite
 **Intent**: Compose objects into trees and treat single objects and subtrees uniformly.
@@ -59,6 +60,6 @@ How to assemble objects into larger structures that stay flexible. Most are one 
 **Intent**: A stand-in with the same interface that controls access to another object, acting before or after forwarding.
 **Recognize it**: You need lazy creation, access checks, caching, logging, or remoting around a service you cannot or should not modify, without duplicating it across clients.
 **Kinds**: *virtual* (lazy initialization), *protection* (access control), *remote* (local stand-in for a network service), *logging*, *caching* (request parameters as keys), *smart reference* (release the service when no client holds it).
-**Non-obvious**: A proxy typically creates and manages its service's lifecycle itself; that, and intent, is what separates it from Decorator, whose composition the client controls. If extracting a service interface is impractical, subclassing the service is the fallback. A creation method can decide whether a client gets the proxy or the real thing.
-**Trade-offs**: (+) transparent to clients, works even when the service is not ready, new proxies without touching service or clients. (−) more types, added latency.
+**Non-obvious**: A proxy typically creates and manages its service's lifecycle itself; that, and intent, is what separates it from Decorator, whose composition the client controls. Prefer composition/wrapper interfaces over subclassing (subclassing a concrete service is a brittle last resort). A creation method can decide whether a client gets the proxy or the real thing. **Remote Proxy hazard:** *never make network calls silently transparent*—remote boundaries have latency, partial failure, and retries, so expose explicit timeouts, cancellation, idempotency, and error surfaces instead of hiding them behind a look-alike local interface.
+**Trade-offs**: (+) transparent to clients for *local* proxies, works even when the service is not ready, new proxies without touching service or clients. (−) more types, added latency, and hidden-failure risk if used to mask network boundaries.
 **Lighter form**: wrapper functions (memoize), language-level dynamic proxies and interceptors.

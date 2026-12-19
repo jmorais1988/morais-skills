@@ -2,7 +2,7 @@
 
 Ways of creating objects that keep the rest of the code decoupled from concrete types. Entries are deliberately compact: **Intent**, **Recognize it**, **Shape**, **Use when**, **Non-obvious**, **Trade-offs**, **Lighter form**. For look-alikes see `pattern-selection.md`.
 
-Designs typically start with Factory Method (simplest, customized by subclassing) and evolve toward Abstract Factory, Prototype, or Builder as more flexibility is needed.
+Designs typically start with **DI + Composition Root** (pass collaborators or a creation function in), move to a simple factory function or options record, and escalate to GoF Factory Method, Abstract Factory, Prototype, or Builder only when subclass hooks, matching families, presets, or multi-representation assembly are actually needed.
 
 "Factory" is an overloaded word: any creating function, a *static creation method* (named alternative to a constructor), a *simple factory* (one function with a conditional), or the two patterns below. Say which you mean.
 
@@ -33,14 +33,14 @@ Designs typically start with Factory Method (simplest, customized by subclassing
 **Use when**: eliminating a telescoping constructor; building different representations by similar steps; constructing Composite trees (steps can be deferred or recursive).
 **Non-obvious**: Products of different builders need not share an interface (one builds a car, another its manual), which is why the fetch method lives on the concrete builder, not the interface. Only needed steps are called. The unfinished product is never exposed. It only applies if you can define construction steps common to all representations.
 **Trade-offs**: (+) stepwise construction, reuse of construction code, construction separated from business logic. (−) several new types.
-**Lighter form**: named/default arguments, an options record, or fluent chaining often solve the constructor problem alone. Use the full pattern for multiple representations, reusable recipes, or validity rules that only hold once building is complete.
+**Lighter form**: named/default arguments, an **Options Object** (TS/Py), **Functional Options** (Go), or a **Typestate / Step Builder** (Rust/TS) that enforces required steps at compile time often solve the constructor problem without a GoF director hierarchy. Use the full pattern for multiple representations, reusable recipes, or validity rules that only hold once building is complete.
 
 ## Prototype
 **Intent**: Create objects by copying existing ones without depending on their concrete types.
 **Recognize it**: Copying from outside fails because state is private and you hold only an interface; or an object needs laborious configuration with a few common presets.
 **Shape**: A `clone` operation on the object itself; optionally a *registry* of pre-configured prototypes to look up and clone.
 **Use when**: code must copy objects handed to it through an interface; you want to replace subclasses that differ only in initialization with cloned presets.
-**Non-obvious**: Every subtype must override `clone` using its *own* type, or clones come out as the parent. A copy-constructor that chains to the parent's is the safest implementation, since it also copies private parent state and returns a fully formed object. Deep-copying graphs with circular references is the hard part. Always state whether a copy is shallow or deep.
+**Non-obvious**: Every subtype must override `clone` using its *own* type, or clones come out as the parent. Prefer the language's clone/copy protocol, immutable struct-update syntax (`{...x, ...}` / `with`), or a chained copy-constructor where inheritance holds private parent state. Deep-copying graphs with circular references is the hard part. Always state whether a copy is shallow or deep.
 **Trade-offs**: (+) no coupling to concrete types, less repeated initialization, alternative to inheritance for presets. (−) tricky for complex graphs.
 **Lighter form**: built-in copy protocols, record "with" updates, or immutable values that need no copying.
 

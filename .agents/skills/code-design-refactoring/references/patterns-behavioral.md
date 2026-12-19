@@ -55,8 +55,8 @@ Communication between objects and the assignment of responsibilities. The recurr
 **Recognize it**: A state machine written as conditionals: every method begins with a switch on the current state, and adding a state means editing them all.
 **Shape**: One type per state holding that state's behavior; the *context* delegates to its current state object; a transition replaces that object.
 **Use when**: many states with frequently changing state-specific logic; massive conditionals on state fields; duplication across similar states (share it in an intermediate base state).
-**Non-obvious**: Unlike strategies, states may know about each other and trigger transitions; whoever performs the transition becomes coupled to the concrete states it creates. State code often needs the context's private members: expose what is needed, or nest the state types. Temporary fields and helper methods often leave the context along with the conditionals. Overkill for a few rarely changing states.
-**Lighter form**: a sum type of states with a transition function, or a transition table.
+**Non-obvious**: Unlike strategies, states may know about each other and trigger transitions; whoever performs the transition becomes coupled to the concrete states it creates. In classic OOP, state code often needs the context's private members (expose what is needed, or nest the state types); ADT / tagged-union state variants eliminate those pokes by carrying only each state's valid fields. Temporary fields and helper methods often leave the context along with the conditionals. Overkill for a few rarely changing states.
+**Lighter form**: an ADT / tagged union of states (each variant holding only its valid fields) with a transition function, or a transition table.
 
 ## Strategy
 **Intent**: A family of interchangeable algorithms, each in its own unit.
@@ -71,12 +71,12 @@ Communication between objects and the assignment of responsibilities. The recurr
 **Recognize it**: Several types implement nearly the same sequence (open, extract, parse, analyze, report, close), differing in a few steps and duplicating the rest.
 **Shape**: The base type's template method calls step methods in order. Steps are *abstract* (must implement), *optional* (have a default), or *hooks* (empty defaults placed around crucial steps as extension points).
 **Non-obvious**: Subtypes override steps, never the template method itself (make it final where possible). A subtype that suppresses a default step can violate Liskov substitution. More steps means harder maintenance. It is static and inheritance-based; if you need runtime variation, use Strategy.
-**Lighter form**: a higher-order function taking the varying steps as arguments, with defaults for optional ones.
+**Lighter form**: a higher-order function taking the varying steps as callbacks/arguments (with defaults for optional ones), or trait/interface default methods.
 
 ## Visitor
 **Intent**: Add operations across a hierarchy of element types without modifying those types.
 **Recognize it**: A stable set of element types (syntax tree, document model, scene graph) keeps acquiring unrelated operations (export, analyze, render) that do not belong inside the elements.
 **Shape**: A *visitor* has one method per concrete element type. Each element has a trivial `accept(visitor)` that calls back the method matching its own type (*double dispatch*), so the right method is chosen without conditionals. Overloading cannot do this, because overloads resolve from the declared type at compile time.
 **Use when**: an operation spans all elements of a complex structure; auxiliary behavior should leave the primary types; a behavior applies to only some element types.
-**Non-obvious**: Every concrete element must implement `accept` itself, even if its parent does. Visitors can accumulate state across a traversal. Every visitor must change when an element type is added, so this suits *stable* hierarchies. Visitors may lack access to private state they need. **In a language with sum types and exhaustive matching, `match` already gives this trade-off natively**; see workflow step 6 in SKILL.md.
+**Non-obvious**: Every concrete element must implement `accept` itself, even if its parent does. Visitors can accumulate state across a traversal. Every visitor must change when an element type is added, so this suits *stable* hierarchies. Visitors may lack access to private state they need. **In a language with sum types and exhaustive matching, `match` already gives this trade-off natively**; see the axis-of-change check in `SKILL.md`.
 **Lighter form**: pattern matching over a sum type.

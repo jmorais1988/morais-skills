@@ -1,6 +1,6 @@
 # Worked Examples
 
-Six before/after sketches of the moves that come up most. The pseudocode is deliberately bland so it does not suggest any particular language's style: **always translate into the user's language and idioms** (named arguments, pattern matching, error values, pipelines, comprehensions) rather than mirroring this shape.
+Eight before/after sketches of the moves that come up most. The pseudocode is deliberately bland so it does not suggest any particular language's style: **always translate into the user's language and idioms** (named arguments, pattern matching, error values, pipelines, comprehensions) rather than mirroring this shape.
 
 ## Contents
 1. Flattening nested conditionals (guard clauses, control flag, split variable)
@@ -9,6 +9,8 @@ Six before/after sketches of the moves that come up most. The pseudocode is deli
 4. A type code, three ways (data table, polymorphism, leave the match)
 5. Reaching through objects (Message Chains, Tell-Don't-Ask)
 6. One pattern at three weights (Strategy as function, as object, not at all)
+7. Error-preserving `Result` pipeline
+8. Split Phase + Replace Loop with Pipeline
 
 ---
 
@@ -32,16 +34,18 @@ function withdraw(account, amount):
 **After**: *Replace Nested Conditional with Guard Clauses*, *Remove Control Flag*, *Split Temporary Variable*.
 ```
 function withdraw(account, amount):
-    if account == null:     return false
-    if account.frozen:      return false
+    if account == null:       return false
+    if account.frozen:        return false
 
     remaining = account.balance - amount
-    if remaining < 0:       return false
+    if not (remaining >= 0):  return false  # NaN-safe: NaN < 0 is false, which would mutate balance to NaN and return true
 
-    account.balance = remaining - fee(amount)
+    account.balance = remaining
+    feeAmount = fee(amount)
+    account.balance = account.balance - feeAmount
     return true
 ```
-Check while doing it: every early exit must return what the flag would have held at that point, and no side effect may move across a guard *or across anything that can fail* (a lookup that may throw, a call that may error). Hoisting a computation above a log or write changes what has happened by the time of a crash. Also confirm that each early exit still reports *its own* error: when several checks are flattened into one pipeline with a shared fallback, distinct failures easily collapse into a single message.
+Check while doing it: every early exit must return what the flag would have held at that point, and no side effect may move across a guard *or across anything that can fail* (a lookup that may throw, a call that may error). Keeping the two-step balance update before `fee(amount)` preserves what `account.balance` holds if `fee` throws or reads `account.balance`; only collapse them once `fee` is proven pure and infallible. Also confirm that each early exit still reports *its own* error: when several checks are flattened into one pipeline with a shared fallback, distinct failures easily collapse into a single message.
 
 ## 2. Comments become names
 
@@ -87,7 +91,7 @@ function isAvailable(room, start, end):
 ```
 type DateRange(start, end):                       # immutable value
     function overlaps(other):  return this.start < other.end and other.start < this.end
-    function contains(date):   return this.start <= date and date < this.end
+    function contains(date):   return this.start <= date and date < this.end   # example helper from an existing caller; half-open [start, end)
 
 function isAvailable(room, period):
     return none(room.bookings, b -> b.period.overlaps(period))
@@ -115,9 +119,11 @@ SERVICES = { "standard": {base: 5,  perKg: 0,   eta: 5},
              "freight":  {base: 40, perKg: 0.5, eta: 9} }
 
 function shippingCost(parcel):
+    if parcel.kind not in SERVICES: return null   # preserve unknown-kind fall-through quirk
     s = SERVICES[parcel.kind]
-    return s.base + parcel.weight * s.perKg
+    return s.base if s.perKg == 0 else s.base + parcel.weight * s.perKg
 ```
+Skipping `parcel.weight * s.perKg` when `s.perKg == 0` avoids crashing on missing/`null` `weight`, turning `Infinity * 0` into `NaN`, and promoting `int` to `float`.
 **Option B, polymorphism.** When variants differ in *rules*, and new variants keep arriving. One lookup remains, in the factory.
 ```
 interface ShippingService:  cost(parcel), etaDays(parcel)
@@ -130,7 +136,7 @@ function serviceFor(kind): return REGISTRY[kind]       # the one remaining looku
 The compiler now catches a forgotten method, but not a forgotten registry entry. Add a test that every known `kind` resolves.
 **Option C, keep the branching.** When the set of variants is closed and stable, new *operations* keep arriving, and the language checks exhaustiveness. Make `kind` a proper enum or sum type, remove any catch-all default so that a new variant fails to compile everywhere it matters, and leave the matches alone.
 
-Choosing between B and C is the axis-of-change question (workflow step 6 in SKILL.md).
+Choosing between B and C is the axis-of-change check.
 
 ## 5. Reaching through objects
 
@@ -170,3 +176,70 @@ interface Exporter:  contentType(), fileExtension(), write(report, stream)
 type PdfExporter(pageSize, fonts) implements Exporter: ...
 ```
 The same ladder applies to Command (closure, then object once you need undo or serialization), Observer (callback list, then interface), Template Method (higher-order function with step callbacks, then base type), and Factory (function, then hierarchy). Climb a rung only when the current one hurts.
+
+## 7. Error-preserving `Result` pipeline
+
+**Before**: nested checks that return *distinct* errors and write an audit entry mid-way.
+```
+function placeOrder(raw, repo, audit):
+    if raw != null:
+        parsed = parseOrder(raw)
+        if parsed.isOk():
+            order = parsed.value
+            audit.record("parsed", order.id)
+            if order.total > 0:
+                return repo.save(order)
+            else:
+                return Err("non_positive_total")
+        else:
+            return Err("bad_format")
+    else:
+        return Err("missing_order")
+```
+**After**: flatten with early return / `Result` chaining while keeping every failure variant and the exact side-effect point.
+```
+function placeOrder(raw, repo, audit):
+    if raw == null:
+        return Err("missing_order")
+    order = parseOrder(raw).mapErr(_ -> "bad_format")?
+    audit.record("parsed", order.id)
+    if not (order.total > 0):
+        return Err("non_positive_total")
+    return repo.save(order)
+```
+Two common traps: merging distinct variants into a single `"invalid_order"` breaks callers that branch on error codes; rewriting strict field access (`order.total`) into tolerant `.get()` / `?.` silently turns a missing-field error into a default branch.
+
+## 8. Split Phase + Replace Loop with Pipeline
+
+**Before**: parsing, filtering, and pricing live in one loop.
+```
+function quoteLines(rawLines, taxRate):
+    total = 0
+    for line in rawLines:
+        parts = line.split(":")
+        qty = parseInt(parts[1])
+        price = parseFloat(parts[2])
+        if qty > 0:
+            total = total + qty * price * (1 + taxRate)
+    return total
+```
+**After**: separate parsing and pricing into pure functions over plain data; keep a thin deprecated wrapper only while external callers remain.
+```
+function parseLine(line):
+    parts = line.split(":")
+    return { qty: parseInt(parts[1]), price: parseFloat(parts[2]) }
+
+function priceItems(items, taxRate):
+    return items
+        .filter(item -> item.qty > 0)
+        .map(item -> item.qty * item.price * (1 + taxRate))
+        .fold(0, (acc, x) -> acc + x)
+
+function quoteTotal(rawLines, taxRate):
+    return priceItems(rawLines.map(parseLine), taxRate)
+
+# Deprecated wrapper for external callers only; drop once all callers are in scope
+function quoteLines(rawLines, taxRate):
+    return quoteTotal(rawLines, taxRate)
+```
+Left-to-right `fold` preserves floating-point addition order; if parsing or pricing has side effects or can fail before later items are read, keep the pipeline lazy rather than eagerly collecting between phases. Migrate internal callers directly to `quoteTotal` and drop the wrapper when all callers are in scope.

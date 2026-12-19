@@ -8,12 +8,12 @@ Many techniques come in inverse pairs (Extract/Inline, Pull Up/Push Down, Hide D
 
 ## Contents
 
-1. **Composing Methods**: Extract Method, Inline Method, Extract Variable, Inline Temp, Replace Temp with Query, Split Temporary Variable, Remove Assignments to Parameters, Replace Method with Method Object, Substitute Algorithm
-2. **Moving Features Between Objects**: Move Method, Move Field, Extract Class, Inline Class, Hide Delegate, Remove Middle Man, Introduce Foreign Method, Introduce Local Extension
-3. **Organizing Data**: Self Encapsulate Field, Replace Data Value with Object, Change Value to Reference, Change Reference to Value, Replace Array with Object, Duplicate Observed Data, Change Unidirectional Association to Bidirectional, Change Bidirectional Association to Unidirectional, Replace Magic Number with Symbolic Constant, Encapsulate Field, Encapsulate Collection, Replace Type Code with Class, Replace Type Code with Subclasses, Replace Type Code with State/Strategy, Replace Subclass with Fields
-4. **Simplifying Conditional Expressions**: Decompose Conditional, Consolidate Conditional Expression, Consolidate Duplicate Conditional Fragments, Remove Control Flag, Replace Nested Conditional with Guard Clauses, Replace Conditional with Polymorphism, Introduce Null Object, Introduce Assertion
-5. **Simplifying Method Calls**: Rename Method, Add Parameter, Remove Parameter, Separate Query from Modifier, Parameterize Method, Replace Parameter with Explicit Methods, Preserve Whole Object, Replace Parameter with Method Call, Introduce Parameter Object, Remove Setting Method, Hide Method, Replace Constructor with Factory Method, Replace Error Code with Exception, Replace Exception with Test
-6. **Dealing with Generalization**: Pull Up Field, Pull Up Method, Pull Up Constructor Body, Push Down Method, Push Down Field, Extract Subclass, Extract Superclass, Extract Interface, Collapse Hierarchy, Form Template Method, Replace Inheritance with Delegation, Replace Delegation with Inheritance
+1. **Composing Methods** (L20–L105): Extract Method, Inline Method, Extract Variable, Inline Temp, Replace Temp with Query, Split Temporary Variable, Remove Assignments to Parameters, Replace Function with Command (Method Object), Replace Command with Function, Split Phase, Combine Functions into Class / Transform, Slide Statements, Split Loop, Replace Loop with Pipeline, Substitute Algorithm
+2. **Moving Features Between Objects** (L109–L152): Move Method, Move Field, Extract Class, Inline Class, Hide Delegate, Remove Middle Man, Introduce Foreign Method, Introduce Local Extension
+3. **Organizing Data** (L156–L243): Encapsulate Variable, Encapsulate Record, Self Encapsulate Field, Replace Data Value with Object, Change Value to Reference, Change Reference to Value, Replace Array with Object, Duplicate Observed Data, Change Unidirectional Association to Bidirectional, Change Bidirectional Association to Unidirectional, Replace Magic Number with Symbolic Constant, Encapsulate Field, Encapsulate Collection, Replace Type Code with Class, Replace Type Code with Subclasses, Replace Type Code with State/Strategy, Replace Subclass with Fields
+4. **Simplifying Conditional Expressions** (L247–L290): Decompose Conditional, Consolidate Conditional Expression, Consolidate Duplicate Conditional Fragments, Remove Control Flag, Replace Nested Conditional with Guard Clauses, Replace Conditional with Polymorphism, Introduce Special Case (Null Object), Introduce Assertion
+5. **Simplifying Method Calls** (L294–L372): Change Function Declaration, Rename Method, Add Parameter, Remove Parameter, Separate Query from Modifier, Parameterize Method, Replace Parameter with Explicit Methods, Preserve Whole Object, Replace Parameter with Method Call, Introduce Parameter Object, Remove Setting Method, Hide Method, Replace Constructor with Factory Method, Replace Error Code with Exception, Replace Exception with Test
+6. **Dealing with Generalization** (L376–L432): Pull Up Field, Pull Up Method, Pull Up Constructor Body, Push Down Method, Push Down Field, Extract Subclass, Extract Superclass, Extract Interface, Collapse Hierarchy, Form Template Method, Replace Inheritance with Delegation, Replace Delegation with Inheritance
 
 ---
 
@@ -22,14 +22,15 @@ Many techniques come in inverse pairs (Extract/Inline, Pull Up/Push Down, Hide D
 Overlong functions are the root of most trouble: they bury the logic and resist change. These techniques streamline functions, remove duplication, and open the way for further improvement.
 
 ### Extract Method
-- **When**: A fragment of code can be grouped and named. The workhorse of refactoring and a step inside many other techniques.
+- **When**: A cohesive fragment of code represents a distinct sub-goal worth naming. The workhorse of refactoring and a step inside many other techniques.
 - **Do**: Move the fragment into a new function named for its *purpose* and call it from the original spot.
 - **Steps**: (1) Create the function with an intention-revealing name. (2) Move the fragment. (3) Variables declared and used only inside the fragment stay local to the new function. (4) Variables declared before the fragment become parameters (or are eliminated first with Replace Temp with Query). (5) If the fragment modifies a local that is needed afterwards, return it.
-- **Watch**: A fragment that modifies several outer locals is a sign to first untangle them (Split Temporary Variable, Replace Temp with Query) or to use Replace Method with Method Object.
+- **Watch**: Check for early `return`/`break`/`continue`, exception-handler scope, and side-effecting argument evaluation order before extracting. A fragment that modifies several outer locals signals untangling first (Split Temporary Variable, Replace Temp with Query) or Replace Function with Command.
 
 ### Inline Method
-- **When**: The body is as clear as the name, or the code has become a maze of trivial delegations. Functions often become pointless over time rather than starting that way.
-- **Steps**: (1) Confirm the function is not overridden anywhere; if it is, stop. (2) Replace every call with the body. (3) Delete it.
+- **When**: The body is as clear as the name, or the code has become a maze of trivial delegations (including single-use shallow helpers).
+- **Steps**: (1) Confirm the function is not overridden, recursive, or dynamically dispatched; if it is, stop. (2) Replace every call with the body. (3) Delete it.
+- **Watch**: Multiple early `return`s inside the callee cannot be dropped verbatim into the caller; side-effecting arguments evaluated more than once, in a different order, or conditionally (short-circuit/lazy vs. eager) change behavior.
 
 ### Extract Variable
 - **When**: An expression is hard to read (a compound condition, a long arithmetic formula, a long chained line).
@@ -38,13 +39,13 @@ Overlong functions are the root of most trouble: they bury the logic and resist 
 
 ### Inline Temp
 - **When**: A temp holds the result of a simple expression and adds nothing, usually as preparation for Replace Temp with Query or Extract Method.
-- **Watch**: Do not inline a temp that caches an expensive result used several times.
+- **Watch**: Do not inline if the expression has side effects, if any state it reads mutates between assignment and use, or if it caches an expensive/I/O result used more than once.
 
 ### Replace Temp with Query
 - **When**: A local stores an expression result for later use, and that blocks extraction or the same expression appears in other functions.
 - **Do**: Move the expression into its own function and call it wherever the temp was used.
 - **Steps**: (1) Ensure the temp is assigned exactly once (else Split Temporary Variable). (2) Extract Method on the expression; the query must be free of visible side effects (else Separate Query from Modifier). (3) Replace uses of the temp with calls.
-- **Watch**: Costs repeated evaluation. Almost always negligible; if the expression truly is expensive, stop after extracting and keep the cached temp.
+- **Watch**: Verify no state read by the expression mutates between the original assignment and later uses. Also watch complexity and I/O: calling a query inside a loop can silently turn $O(n)$ into $O(n^2)$ or trigger repeated DB/HTTP calls; keep the cached temp when cost matters.
 
 ### Split Temporary Variable
 - **When**: One local is reused for several unrelated intermediate values (loop counters and accumulators excepted).
@@ -53,14 +54,51 @@ Overlong functions are the root of most trouble: they bury the logic and resist 
 
 ### Remove Assignments to Parameters
 - **When**: A function reassigns one of its parameters.
-- **Why**: With pass-by-reference semantics this can silently alter the caller's data; even with pass-by-value it obscures what the parameter means at any point and what was actually passed in.
+- **Why**: It obscures what the parameter means at any point and what was actually passed in.
 - **Do**: Copy the parameter into a local at the top and work on the local.
+- **Watch**: Copying to a local **breaks** true pass-by-reference (`ref`, `&mut`, `int&`) callers that expect the reassignment to persist; and a shallow copy does **not** prevent mutating passed-in objects or collections.
 
-### Replace Method with Method Object
-- **When**: A long function whose locals are so interwoven that Extract Method is impractical.
-- **Do**: Turn the function into its own class; locals become fields, so the body can be freely split into small methods that share them.
-- **Steps**: (1) New class named after the function's purpose. (2) Field for the original object (if its data is needed) plus one field per local and parameter. (3) Constructor takes and stores them all. (4) A main method (e.g. `compute`) receives the original body. (5) The original function now constructs the object and calls the main method. (6) Decompose the main method at will.
-- **Watch**: Adds a type. In functional style the equivalent is a closure or a small context record threaded through helper functions.
+### Replace Function with Command (Replace Method with Method Object)
+- **When**: A long function whose locals are so interwoven that Extract Method is impractical, or you need undo/queued/stateful execution.
+- **Do**: Turn the function into its own class; locals become fields, so the body splits cleanly into small methods sharing them.
+- **Steps**: (1) Create a class named for the function's purpose. (2) Add fields for the original receiver (if needed), parameters, and locals. (3) Constructor stores them; a main method (`execute`/`compute`) runs the body. (4) Original function constructs and invokes it; decompose freely.
+- **Watch**: Adds a type. In functional style, use a closure or a small context record threaded through helpers. Inverse: **Replace Command with Function**.
+
+### Replace Command with Function
+- **When**: A command object has become trivial, has no lifecycle/undo state, and just adds boilerplate over a normal call.
+- **Do**: Inline its execution into a standalone function (passing constructor args as parameters) and delete the class.
+- **Steps**: (1) Ensure no callers inspect command fields or retain the instance for replay/undo. (2) Move fields to parameters of a function calling `execute`. (3) Redirect callers and delete the class.
+- **Watch**: Confirm no serialization, queue, or DI registry holds references to the command type.
+
+### Split Phase
+- **When**: One function does two sequential jobs (e.g., parse/validate input then compute, or plan/calculate then format/execute).
+- **Do**: Separate the stages into distinct functions connected by a well-named intermediate data structure.
+- **Steps**: (1) Extract the second phase into its own function. (2) Introduce an intermediate data structure as its parameter. (3) Move each input derived in phase 1 into the intermediate data, and extract phase 1 returning it.
+- **Watch**: Do not split tightly coupled streaming loops that depend on early exit or bounded memory without verifying allocation/latency impact; pin the intermediate data contract explicitly.
+
+### Combine Functions into Class / Transform
+- **When**: Several functions operate on the same core record and keep passing it around or recomputing the same derived fields.
+- **Do**: Group the functions with the data into a class (behavior + data) or a pure transform function returning an enriched record (derived values computed once).
+- **Steps**: (1) Encapsulate the shared record if raw. (2) Move/attach the related functions onto the class or into the transform's output builder. (3) Remove duplicate calculations across callers.
+- **Watch**: **Transform is unsafe if source fields mutate later** — the enriched snapshot goes silently stale. Use a class/methods (computed on read) whenever the source data can change.
+
+### Slide Statements
+- **When**: Related declarations, setup, or updates are scattered across a function, blocking Extract Method or obscuring flow.
+- **Do**: Move related statements together right next to where they are used.
+- **Steps**: (1) Identify the fragment to move and its target position. (2) Check every crossed line for data dependencies, mutations, and side effects. (3) Move and verify.
+- **Watch**: **Never** slide across reads/writes of shared state, observable side effects (I/O, logging), potential throws/panics, or `await`/lock boundaries.
+
+### Split Loop
+- **When**: One loop performs two independent accumulations or jobs, making it hard to understand or extract separately.
+- **Do**: Duplicate the loop so each loop does one job, then extract each loop into its own function.
+- **Steps**: (1) Copy the loop and remove unrelated statements from each copy. (2) Confirm both loops produce identical results. (3) Extract each loop.
+- **Watch**: **Never** split a loop over a single-pass generator, iterator, or stream — the first loop exhausts it and the second sees nothing. Also check cost for very large collections or loops with I/O; keep a single pass if measured.
+
+### Replace Loop with Pipeline
+- **When**: An imperative loop filters, maps, flattens, or reduces a collection using boilerplate accumulators.
+- **Do**: Rewrite as a declarative pipeline (`filter`/`map`/`flatMap`/`reduce`, comprehensions, iterator chain).
+- **Steps**: (1) Create a variable referencing the source collection. (2) Replace each loop step with one pipeline stage, verifying after each. (3) Inline temporary accumulators if clearer.
+- **Watch**: Watch lazy vs. eager evaluation (order of side effects and exception timing), early exits (`break`/`return` → use `find`/`some`/`takeWhile`), and multiple passes allocating intermediate arrays on large collections. Keep the loop if it mutates shared state or reads more clearly.
 
 ### Substitute Algorithm
 - **When**: A clearer or better algorithm exists, a library now provides it, or requirements have shifted too far for incremental change.
@@ -72,18 +110,22 @@ Overlong functions are the root of most trouble: they bury the logic and resist 
 
 Responsibilities rarely land in the right place on the first attempt. These techniques relocate behavior and data, create and dissolve types, and hide implementation details.
 
+*Contract pinning:* When moving fields or reshaping serialized, wire/JSON, ORM, DB, or cache-key types, keep explicit field aliases/tags or a DTO adapter at the boundary so external contracts do not break.
+
 ### Move Method
 - **When**: A function uses, or is used by, another type more than its own. Moving increases cohesion and can remove a dependency altogether.
 - **Steps**: (1) Inspect everything the function uses in its current home; members used only by it should move too, and sometimes it is easier to move a group of functions together. (2) Check parents/children for other declarations; if it is polymorphic, moving may be unsafe. (3) Declare it in the target, renaming if a better name fits there. (4) Decide how the target instance is reached (existing field/accessor, or pass it in). (5) Turn the old function into a delegate; if nothing needs the old entry point, redirect callers and delete it.
+- **Watch**: Check for **circular module/package imports** (breaks Go compile, Python `ImportError`, JS/TS runtime `undefined`) — extract a leaf types module or invert via callback/DI if moving creates a cycle. Also watch hidden N+1 I/O if moving a lookup onto a domain object called inside loops.
 
 ### Move Field
 - **When**: A field is used more by another type than by its owner. Rule of thumb: keep a field next to the functions that use it.
 - **Steps**: (1) If public, encapsulate it first. (2) Create the field with accessors in the target. (3) Decide how to reach the target instance. (4) Redirect every use. (5) Delete the original.
+- **Watch**: Preserve ORM column mappings, JSON/wire tags, or cache-key shapes with explicit aliases or a boundary adapter.
 
 ### Extract Class
 - **When**: One type does the work of two (Large Class, Divergent Change, Data Clumps, Temporary Field).
 - **Steps**: (1) Decide how responsibilities split. (2) Create the new type and link the old one to it, one-way if at all possible. (3) Move Field and Move Method one at a time, private members first, verifying after each. (4) Reconsider names; the slimmed-down original may deserve a new one. (5) Decide exposure: keep the new type hidden behind the old one, or make it public if direct access is safe.
-- **Watch**: Overdone, it yields Lazy Classes and Shotgun Surgery; reverse with Inline Class.
+- **Watch**: Keep module/package imports acyclic (extract shared types to a leaf module or invert via callback/DI if cyclic), and preserve wire/ORM/serialization contracts on the outer type. Overdone, it yields Lazy Classes and Shotgun Surgery; reverse with Inline Class.
 
 ### Inline Class
 - **When**: A type no longer carries its weight and nothing more is planned for it.
@@ -115,6 +157,20 @@ Responsibilities rarely land in the right place on the first attempt. These tech
 
 Replace primitives with rich types, untangle associations, and control access to state.
 
+*Contract pinning:* When reshaping serialized, wire/JSON, ORM, DB, or cache-key data structures, keep explicit field aliases/tags or a DTO adapter so persisted and external formats remain compatible.
+
+### Encapsulate Variable
+- **When**: A mutable global, module-level variable, or widely shared piece of data is accessed directly across functions or modules.
+- **Do**: Route all reads and writes through getter/setter functions so you can track access, add invariants/assertions, and narrow scope safely.
+- **Steps**: (1) Create accessor functions for reading and updating the variable. (2) Redirect every reference one at a time, verifying after each. (3) Restrict direct visibility of the underlying variable.
+- **Watch**: Returning a mutable object/array still exposes its internals to mutation — return a copy or immutable view if callers shouldn't mutate it.
+
+### Encapsulate Record
+- **When**: A raw dictionary, hash map, JSON object, or struct with string keys is passed around and mutated arbitrarily without a clear schema.
+- **Do**: Wrap it in a class or typed record with named accessors (prefer immutable data records when possible).
+- **Steps**: (1) Use **Encapsulate Variable** on references to the raw record. (2) Replace raw data with a wrapper class/type holding the record. (3) Add typed accessors field by field and redirect callers. (4) Migrate storage from raw map to explicit fields; remove raw access.
+- **Watch**: At wire/JSON/DB boundaries, keep explicit serialization keys/aliases or a parse/serialize adapter so schema drift fails at the boundary rather than silently returning `undefined`/`None`.
+
 ### Self Encapsulate Field
 - **When**: A type reads and writes its own private field directly, but you need lazy initialization, validation on write, or subclass-specific access.
 - **Do**: Route even internal access through a getter/setter.
@@ -123,6 +179,7 @@ Replace primitives with rich types, untangle associations, and control access to
 ### Replace Data Value with Object
 - **When**: A simple field has grown associated data and behavior (a phone number needing formatting and validation), often replicated across several types.
 - **Steps**: (1) Self-encapsulate the field if accessed directly. (2) Create a type holding the value, with a constructor taking the primitive and a getter; no setter, since a changed value means a new object. (3) Change the field's type; the owner's getter delegates, its setter builds a new value object. (4) Move related behavior in.
+- **Watch**: Implement **value equality and hashing**, and verify **wire/JSON/ORM serialization** compatibility (keep primitive encoding at boundaries if external consumers expect it).
 - **Follow-up**: If the concept is a real-world entity that must be unique, continue with Change Value to Reference. Not for dates, money, ranges and the like, which should stay values.
 
 ### Change Value to Reference
@@ -140,15 +197,10 @@ Replace primitives with rich types, untangle associations, and control access to
 - **Steps**: (1) New type that initially wraps the array. (2) One well-named accessor per element; migrate callers one at a time. (3) Make the array private. (4) Replace each element with a real field behind its accessor. (5) Delete the array. Then move related behavior in.
 
 ### Duplicate Observed Data
-- **When**: Domain data and logic are trapped inside UI classes, and you need them separate (several views on the same data, testability, team separation).
-- **Do**: Create a domain type owning the data; the UI observes it and keeps its widgets synchronized.
-- **Steps**: (1) Self-encapsulate the data in the UI type. (2) Create the domain type with the same fields and accessors. (3) Wire Observer: the domain object notifies; the UI's update handler refreshes widgets. (4) UI setters write to the domain object. Take care that an update cannot re-trigger itself (write widgets directly in the handler, not through the domain setter).
-- **Watch**: The classic observer form does not suit request/response web apps where objects are rebuilt per request; the underlying goal of separating domain from presentation still applies and is reached by other means.
+- **Legacy note**: Classic Swing/desktop pattern for splitting domain logic out of UI classes via an Observer loop (keep domain independent; update widgets directly without re-triggering domain setters). In modern request/response, reactive, or virtual-DOM apps, reach the same separation via pure domain models and unidirectional state flow instead.
 
 ### Change Unidirectional Association to Bidirectional
-- **When**: Both ends now need to reach each other and computing the reverse lookup is expensive.
-- **Steps**: Add the back-reference; designate one side as the *controlling* side that owns all link-changing logic; give the other side a narrowly named helper that only the controlling side calls to keep the link consistent.
-- **Watch**: Harder to maintain, and the two types can no longer be used independently.
+- **Brief note**: Add a back-reference only when both sides genuinely need navigation and reverse lookup cannot be computed cheaply (e.g., via query/index). Designate one *controlling* side owning link updates and a narrow helper on the other. **Cost**: tighter coupling, harder maintenance, and potential retain cycles.
 
 ### Change Bidirectional Association to Unidirectional
 - **When**: One direction of a two-way link is no longer used.
@@ -161,30 +213,29 @@ Replace primitives with rich types, untangle associations, and control access to
 - **Watch**: Not every literal is magic; an obvious `0`, `1`, or `2` in context is fine. A literal that equals a collection's size should be replaced by asking the collection. A literal acting as a type code calls for the Replace Type Code techniques instead.
 
 ### Encapsulate Field
-- **When**: A field is public.
+- **When**: A mutable field is public.
 - **Steps**: Add accessors; redirect every external use; make the field private. Then look at the callers: logic surrounding those accesses frequently belongs inside the owning type.
-- **Watch**: Rare, genuine performance exceptions exist for tiny, hot, stable data such as coordinate pairs.
+- **Watch**: Exception for **immutable value records** (`@dataclass(frozen=True)`, `readonly` struct, `record`, plain DTOs) where direct field reads cannot break invariants — and rare measured hot-path coords.
 
 ### Encapsulate Collection
 - **When**: A type hands out its collection through a plain getter/setter, letting clients change the contents behind its back.
-- **Do**: Return a read-only view or a copy; provide explicit add/remove operations; no setter that replaces the collection wholesale.
-- **Steps**: (1) Add add/remove operations. (2) Initialize the field to an empty collection. (3) Rework or rename any setter (to something like "replace all") so it goes through add/remove. (4) Convert callers that mutate via the getter. (5) Make the getter return a read-only view. (6) Look for client code that belongs on the owner.
+- **Do**: Return a read-only view or a snapshot copy; provide explicit add/remove operations; no setter that replaces the collection wholesale.
+- **Steps**: (1) Add add/remove operations. (2) Initialize the field to an empty collection. (3) Rework or rename any setter (to something like "replace all") so it goes through add/remove. (4) Convert callers that mutate via the getter. (5) Make the getter return a read-only view or copy. (6) Look for client code that belongs on the owner.
+- **Watch**: Initializing to empty changes `== null` / `is None` behavior for callers checking null. Returning a **live read-only view** risks `ConcurrentModificationException` during iteration; returning a **snapshot copy** costs $O(n)$ per call — and neither prevents callers from mutating mutable elements inside the collection.
 
 ### Replace Type Code with Class
-- **When**: A type code (enumerated numbers or strings) exists but does **not** drive any branching. Typical origin: a database column.
-- **Why**: Setters do not validate raw codes, and neither the compiler nor the IDE can tell a role code from any other integer.
-- **Do**: Create a small type with a private value, a getter, and one named factory (or constant instance) per allowed value; replace the primitive everywhere. In most languages today this is simply a proper enum.
-- **Watch**: If the code *is* used in conditionals, use one of the next two instead.
+- **When**: A raw type code (magic numbers or strings) exists but does **not** drive branching (e.g., a status or role code from a DB column).
+- **Do**: Prefer the language's native **enum**, **sum type / ADT**, or **literal union** first. Only build a wrapper class (private value + named constants) when the language lacks enums or the code carries extra metadata/validation.
+- **Watch**: If the code drives conditionals, use a **data table** or **exhaustive match on an ADT** before reaching for subclass hierarchies below.
 
 ### Replace Type Code with Subclasses
-- **When**: A type code controls behavior through conditionals, its value never changes after creation, and the owner has no competing subclass hierarchy.
-- **Steps**: (1) Self-encapsulate the code. (2) Make the constructor private and add a factory that selects the subclass from the code; this conditional is the one that remains. (3) One subclass per value, each overriding the code getter. (4) Remove the field from the parent; make its getter abstract. (5) Push code-specific fields and methods down. (6) Replace Conditional with Polymorphism.
+- **When**: A type code controls behavior through conditionals, its value never changes after creation, and the language lacks sum types/exhaustive matching (or polymorphism is the right axis of change — see the axis-of-change check).
+- **Steps**: (1) Self-encapsulate the code. (2) Make the constructor private and add a factory selecting the subclass (the one remaining conditional). (3) One subclass per value, overriding the code getter. (4) Remove the field from the parent; push code-specific members down. (5) Replace Conditional with Polymorphism.
+- **Watch**: Prefer a **data table** (variants differ only in values) or **ADT + exhaustive match** (new operations arrive more often) over Java-style subclassing.
 
 ### Replace Type Code with State/Strategy
-- **When**: The type code drives behavior but subclassing the owner is ruled out, either because the code changes during the object's life or because the owner already has a hierarchy.
-- **Do**: Extract a separate state hierarchy, one subclass per code value; the owner holds a reference and delegates. Changing the "type" is swapping the state object.
-- **Steps**: As above, but the subclasses are of the new state type and the factory lives on its base; the owner's setter asks the factory for the matching state object. Then push behavior down and Replace Conditional with Polymorphism.
-- **Choosing the name**: If the value merely selects an algorithm, think Strategy. If it governs the object's overall condition (allowed operations, field meanings, transitions), think State.
+- **When**: The type code drives behavior, changes during the object's life, or the owner already has a competing hierarchy.
+- **Do**: First consider a **data table** or **ADT + exhaustive match** with a transition function. In classic OOP, extract a state/strategy hierarchy and delegate to a swappable field (Strategy picks an algorithm; State governs overall condition and transitions).
 - **Watch**: Overkill for a trivial type code; you get many classes for little gain.
 
 ### Replace Subclass with Fields
@@ -208,10 +259,12 @@ Conditional logic grows more convoluted with time. These techniques restore clar
 ### Consolidate Duplicate Conditional Fragments
 - **When**: Identical code appears in every branch.
 - **Do**: Hoist it out. At the start of branches, move before the conditional; at the end, move after; in the middle, first check whether it can slide to either end without changing the result. If it is more than a line, extract it.
+- **Watch**: Moving *before* breaks if the condition throws or mutates state read by the fragment; moving *after* breaks if any branch exits early (`return`/`break`/`throw`) or if an `else` branch is missing.
 
 ### Remove Control Flag
 - **When**: A boolean variable steers a loop or sequence of checks.
 - **Do**: Replace assignments to the flag with `break`, `continue`, or `return`, then delete the flag and its checks. The single-exit rule behind such flags is obsolete in modern languages.
+- **Watch**: A bare `break` inside nested loops exits **only the innermost loop** — extract the loops into a function and use `return`, or use a labeled `break` where supported.
 
 ### Replace Nested Conditional with Guard Clauses
 - **When**: Nested conditionals form a rightward-drifting arrow and the normal path is hard to find.
@@ -220,16 +273,16 @@ Conditional logic grows more convoluted with time. These techniques restore clar
 
 ### Replace Conditional with Polymorphism
 - **When**: A conditional picks behavior from the object's type, a field's value, or the result of a query, particularly when the same branching recurs in several functions.
-- **First**: confirm that new *variants*, not new *operations*, are what keeps arriving (workflow step 6 in SKILL.md). If variants differ only in values, a data table is lighter than a hierarchy (`worked-examples.md`, example 4).
+- **First**: confirm that new *variants*, not new *operations*, are what keeps arriving (the axis-of-change check). If variants differ only in values, a data table is lighter than a hierarchy (`worked-examples.md`, example 4). If new operations arrive more often, prefer ADT + exhaustive match.
 - **Prerequisite**: A hierarchy to hold the variants, created via Replace Type Code with Subclasses or with State/Strategy.
 - **Steps**: (1) If the conditional shares a function with other work, Extract Method it. (2) For each variant, override the function with that branch's code, then delete the branch. (3) When the conditional is empty, make the base method abstract.
 - **Payoff**: Tell-don't-ask; near-identical conditionals vanish; a new variant is a new subtype rather than an edit in many places.
 
-### Introduce Null Object
-- **When**: Code is littered with null checks because functions may return "nothing".
-- **Do**: Return a special object of the same type that implements the default, do-nothing behavior.
-- **Steps**: (1) Subclass the real type as the null version. (2) Add `isNull()` to both (false/true). (3) Return the null object wherever null was returned. (4) Replace null comparisons with `isNull()`. (5) Where the null branch ran alternative code, override the relevant methods in the null object with that code and delete the conditional entirely.
-- **Watch**: Costs another type. In languages with Option/Maybe, optional chaining, or default values, prefer those idioms; the goal is the same: eliminate scattered absence checks.
+### Introduce Special Case (Introduce Null Object)
+- **When**: Code is littered with repeated checks for the same special value (`null`, `"unknown"`, sentinel ID, unauthenticated user).
+- **Do**: Consolidate the special behavior into one representation: prefer special literals/defaults or `Option`/Maybe/non-nullable types for simple absence; use a **Special Case object/record** (classic **Null Object** subtype, or a variant of a sum type) when callers share meaningful default behavior.
+- **Steps**: (1) Add a check/predicate (`isUnknown()`/`isNull()`) to both real and special cases. (2) Return the Special Case wherever the sentinel was returned. (3) Replace sentinel comparisons with the predicate, then push branch logic into the Special Case object/match and delete scattered checks.
+- **Watch**: Do not mask unexpected errors with a silent Special Case (only use for *expected* domain cases). Keep serialization boundaries explicit so wire `null` round-trips properly.
 
 ### Introduce Assertion
 - **When**: Code only works if some condition holds, and that assumption is implicit or sits in a comment.
@@ -242,24 +295,29 @@ Conditional logic grows more convoluted with time. These techniques restore clar
 
 Make interfaces easier to understand and use.
 
+### Change Function Declaration
+- **When**: A function name misleads, or its parameters need adding, removing, reordering, or retyping (unifies **Rename Method**, **Add Parameter**, and **Remove Parameter**).
+- **Steps (simple)**: Edit declaration and all internal callers in one step (use LSP/AST rename when available), verifying immediately.
+- **Steps (migration / public API)**: Create the new function with the full body; make the old declaration a thin delegating/deprecated wrapper (defaulting any new params); migrate callers incrementally; delete the old one only when zero external callers remain.
+- **Watch**: Check overrides, interface implementations, reflection, DI, and exported package symbols before renaming or removing parameters.
+
 ### Rename Method
 - **When**: The name does not say what the function does, whether it was rushed at birth or outgrown since.
-- **Steps**: (1) Check parents/children; repeat there. (2) Create the new name holding the body; the old one delegates. (3) Migrate callers. (4) Delete the old name, or mark it deprecated if it is part of a public interface.
-- **Note**: This non-breaking migration recipe applies equally to Add Parameter and Remove Parameter.
+- **Do**: Apply **Change Function Declaration** (simple or migration steps). Check parents/children and public interfaces.
 
 ### Add Parameter
 - **When**: The function needs information it does not have.
-- **Watch**: The easiest refactoring to regret, since it leads straight to Long Parameter List. First ask whether the data belongs on the object itself or on an object already being passed. Use a parameter for occasional or frequently varying data; use a field for data the object needs all the time.
-- **Steps**: As Rename Method: new version with the parameter, old one delegates with a default value, migrate callers, delete or deprecate.
+- **Do**: Apply **Change Function Declaration** (delegating wrapper passes the default value during migration).
+- **Watch**: The easiest refactoring to regret (leads to Long Parameter List). First ask whether the data belongs on the object itself or on an object already being passed.
 
 ### Remove Parameter
 - **When**: A parameter is not used in the body. Every parameter costs each reader some thought, and "might need it later" rarely comes true.
-- **Watch**: Leave it alone if other implementations of the same method in the hierarchy use it.
+- **Do**: Apply **Change Function Declaration**. Leave it alone if other implementations of the same method in the hierarchy (or an external interface contract) require it.
 
 ### Separate Query from Modifier
 - **When**: A function both returns a value and changes visible state.
-- **Steps**: (1) Create a pure query returning the value. (2) Make the original return the query's result. (3) At each call site, call the modifier first, then the query. (4) Remove the return value from the modifier.
-- **Watch**: "Visible state" is the key: internal caching does not count. Sometimes returning a result from a command is simply practical (number of rows affected, pop from a stack).
+- **Steps**: (1) Create a pure query returning the value. (2) Make the original return the query's result. (3) At each call site, call the modifier and query separately in the order matching the original return value. (4) Remove the return value from the modifier.
+- **Watch**: Calling the modifier *first* breaks callers if the original returned the **pre-mutation value** or invalidated the lookup. Under concurrency, splitting an atomic read-modify-return introduces a **TOCTOU race** — keep atomic commands (e.g., queue `pop`, compare-and-swap, rows-affected) combined.
 
 ### Parameterize Method
 - **When**: Several functions do the same thing with different built-in values.
@@ -279,6 +337,7 @@ Make interfaces easier to understand and use.
 ### Replace Parameter with Method Call
 - **When**: The caller computes an argument by calling something the callee could call itself.
 - **Steps**: (1) Confirm the computation does not depend on the caller's own parameters or locals. (2) If it is more than a single call, extract it first. (3) Replace uses of the parameter in the body with the call. (4) Remove Parameter.
+- **Watch**: Do not move non-deterministic reads (clock, RNG, fresh external state), calls sensitive to mutation between caller and callee, or hidden I/O / N+1 queries inside loops.
 
 ### Introduce Parameter Object
 - **When**: The same group of parameters recurs across functions (Data Clumps).
@@ -287,22 +346,25 @@ Make interfaces easier to understand and use.
 
 ### Remove Setting Method
 - **When**: A field should be set at creation and never again.
-- **Steps**: Ensure the constructor accepts the value; fold setter calls that immediately follow construction into the constructor call; inside the constructor assign the field directly; delete the setter.
+- **Steps**: Ensure the constructor accepts the value; fold setter calls that immediately follow construction into the constructor call; inside the constructor assign the field directly (preserving validation); delete the setter.
+- **Watch**: Any validation, clamping, or normalization that lived in the setter must be preserved in the constructor.
 
 ### Hide Method
 - **When**: A function is not used outside its type (or its hierarchy).
 - **Do**: Make it as private as the language allows. This tends to become possible as a type matures from data holder to one with real behavior: the raw accessors stop being needed publicly.
-- **Payoff**: Private code can be changed without worrying about external callers, and the true public interface stands out. Static analysis and good test coverage help locate candidates.
+- **Watch**: Before hiding, verify zero **reflection, DI container, ORM/serializer, dynamic-dispatch, test-fixture, or exported public API** callers depend on it.
+- **Payoff**: Private code can be changed without worrying about external callers, and the true public interface stands out.
 
 ### Replace Constructor with Factory Method
-- **When**: Construction needs more than a constructor can offer: returning a subtype chosen from the arguments (the usual companion to Replace Type Code with Subclasses), returning an existing or cached instance (needed for Change Value to Reference), or having a descriptive name for a particular creation mode.
+- **When**: Construction needs more than a constructor can offer: returning a subtype chosen from the arguments, returning an existing or cached instance (Change Value to Reference), or having a descriptive name for a creation mode.
 - **Steps**: (1) Create a static/named factory function that calls the constructor. (2) Redirect every constructor call. (3) Make the constructor private. (4) Move any construction logic not strictly about initializing the object into the factory.
+- **Watch**: Verify zero **reflection, DI, ORM/deserializer, dynamic-dispatch, or exported-API** callers instantiate the constructor directly before making it private.
 
 ### Replace Error Code with Exception
 - **When**: A function reports failure through a special return value that callers can forget to check.
 - **Do**: Signal failure through the language's dedicated error channel, keeping the normal path free of error-code conditionals.
-- **Steps**: Convert one error code at a time: make callers handle the error via the mechanism; raise it inside the function instead of returning the code; document it in the signature where the language supports that.
-- **Watch**: Never use exceptions for ordinary control flow; they are for errors and critical situations only. **Language note**: where explicit error values are idiomatic (Result/Either types, multiple return values), the faithful translation is "replace magic sentinel values with the idiomatic, hard-to-ignore error type", not "add exceptions".
+- **Steps**: Convert one error code at a time: make callers handle the error via the mechanism; raise it inside the function instead of returning the code; document it in the signature where the language supports that. For public/external callers, keep a parallel-change deprecated wrapper returning the old error code during migration.
+- **Watch**: Verify **resource-cleanup paths** (`try`/`finally`, `defer`, `with`, RAII) so newly thrown exceptions do not leak resources previously freed after the error-code check. Never use exceptions for ordinary control flow. **Language note**: where explicit error values are idiomatic (`Result`/`Either`, multiple returns), replace magic sentinels with the idiomatic error type, not exceptions.
 
 ### Replace Exception with Test
 - **When**: An exception is raised and caught for a condition the caller could simply have checked beforehand.
@@ -361,6 +423,7 @@ Moving behavior along an inheritance hierarchy, creating and removing types in i
 ### Replace Inheritance with Delegation
 - **When**: A subclass uses only part of its parent's interface, or the inheritance exists merely to share code and the subclass is not truly substitutable.
 - **Steps**: (1) Add a field in the subclass for a parent-type object, initially pointing at itself. (2) Change the subclass's methods to go through that field. (3) For each inherited method that clients actually call, add a simple forwarding method. (4) Remove the inheritance declaration. (5) Initialize the field with a newly created object of the former parent.
+- **Watch**: **`this`/`self` self-calls and Template Method overrides** inside the former parent silently detach and stop dispatching to the former subclass once delegated! Also check **polymorphic / `instanceof` / subtype callers** expecting the former parent type.
 - **Payoff**: No unwanted inherited operations leaking out, and the delegate can be swapped for other implementations, which is effectively Strategy. Cost: writing the forwarders.
 
 ### Replace Delegation with Inheritance

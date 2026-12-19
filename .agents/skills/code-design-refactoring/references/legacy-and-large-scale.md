@@ -1,6 +1,6 @@
 # Legacy Code and Large-Scale Migration
 
-> **Provenance**: this file is supplementary. It is not drawn from the two source books behind the rest of this skill but from widely used industry practice, notably Michael Feathers' work on legacy code (seams, sprout, wrap), Martin Fowler's writing on Strangler Fig, Branch by Abstraction and Parallel Change, and the Mikado Method. Technique names in **bold** refer to `refactoring-techniques.md`.
+> **Provenance**: this file is supplementary, drawn from widely used industry practice — notably Michael Feathers' work on legacy code (seams, sprout, wrap), Martin Fowler's writing on Strangler Fig, Branch by Abstraction, and Parallel Change, and the Mikado Method. Technique names in **bold** refer to `refactoring-techniques.md`.
 
 Use this when the code cannot simply be refactored in an afternoon: there are no tests and it resists testing, or the change spans hundreds of call sites, several services, or a data store.
 
@@ -47,14 +47,14 @@ Prefer object and function seams: they are explicit and visible in the code. Lin
 
 The obstacles are nearly always the same: a constructor that does real work (opens connections), hidden collaborators created internally, globals and singletons, static calls, and side effects welded to logic. These moves are mechanical enough to perform with the compiler as your only net.
 
-- **Parameterize the constructor or function.** The collaborator that was created inside becomes a parameter, with a default that preserves today's behavior. Existing callers do not change; tests pass a fake.
+- **Parameterize the constructor or function.** The collaborator that was created inside becomes a parameter, with a default that preserves today's behavior (use a lazy default like `None` or a factory — never an eagerly constructed default instance like `db=Database()`). Existing callers do not change; tests pass a fake.
 - **Extract Interface** on the collaborator, and depend on that. Step one of Dependency Inversion.
 - **Extract and override.** Pull the awkward call (object creation, static call, clock read) into its own small overridable method; a test subclass overrides just that. Crude but fast; tidy into real injection later.
 - **Wrap the global.** Put the singleton, static API, or global behind an instance-level accessor or thin adapter that tests can replace. Callers switch one at a time.
 - **Separate the pure core from the effectful shell.** Extract the computation into a function that takes values and returns values, leaving reads, writes, and I/O at the edges. The core becomes trivially testable with no fakes at all. Usually the highest-value move available (**Extract Method**, **Separate Query from Modifier**).
 - **Adapt the parameter.** When a parameter's type is impossible to construct in a test (a framework request object), introduce a narrow interface exposing only what the code uses and wrap the real one.
 
-Habits that keep these edits safe: *preserve signatures* (copy and paste them, do not retype); *one goal per edit*; *lean on the compiler* (make the change, let the errors list every site); prefer *automated tool refactorings* over hand edits; commit after each move.
+Habits that keep these edits safe: *preserve signatures* (copy and paste them, do not retype); *one goal per edit*; *lean on the compiler* (make the change, let the errors list every site); prefer *automated tool refactorings* over hand edits; record save points on green (commit only when the user asks or on an explicitly approved branch; otherwise list logical commit boundaries).
 
 ## 4. Adding features without making things worse
 
@@ -79,7 +79,7 @@ Both leave the old code no better, but they stop the bleeding, and the new code 
 - **Each step is small, verifiable, and reversible.**
 - **Make progress measurable**: a count of remaining call sites, routes, or tables still on the old path. Put it somewhere visible.
 - **Finish.** A half-completed migration is worse than either end state: two ways to do everything, both of which must be understood. Budget explicitly for the last 20% and for deleting the old path.
-- **Do not improve behavior during migration.** Reproduce it, quirks included, prove equivalence, switch over; *then* improve. The same separation as ground rule 1, at system scale.
+- **Do not improve behavior during migration.** Reproduce it, quirks included, prove equivalence, switch over; *then* improve. The same separation as refactoring before improving behavior, at system scale.
 
 ## 7. Large-scale migration: techniques
 
@@ -110,35 +110,42 @@ For replacing a whole system or large subsystem.
 Needs a clean interception point, and usually a plan for shared data (both systems reading one store for a while, or synchronization). Put an **anti-corruption layer** (Adapter/Facade) between new and old so the legacy model does not leak into the new design.
 
 ### Shadow (dark) comparison
-Run the new implementation alongside the old on real inputs, serve the old result, and log every mismatch. This is characterization testing with production as the test suite. Switch over once the mismatch rate is zero or fully explained. Take care with side effects: the shadow path must not send the email twice.
+Run the new implementation alongside the old on real inputs, serve the old result, and log every mismatch. This is characterization testing with production as the test suite. Switch over once the mismatch rate is zero or fully explained.
+- **Isolate execution:** run shadow calls asynchronously with a tight timeout and catch-all error handling — never let the shadow path break or slow the live response.
+- **Normalize diffs:** scrub volatile fields (IDs, timestamps, ordering noise) before logging mismatches.
+- **Isolate writes:** route shadow side effects to a no-op or isolated sink so emails, charges, and writes never fire twice.
 
 ### Feature flags
-Decouple *deploying* the new path from *releasing* it; enable per user, tenant, or percentage; roll back instantly. Flags are debt: delete each one as soon as its migration completes.
+Decouple *deploying* the new path from *releasing* it; enable per user, tenant, or percentage using deterministic sticky hashing so callers do not flap between paths. Test **both** ON and OFF paths so rollback actually works. Flags are debt: record an owner and expiry date, and remove each flag in a dedicated cleanup PR/commit after the soak window.
 
-### Data migration by expand and contract
+### Data & wire migration by expand and contract
 1. Add the new column, table, or store. 2. Write to both. 3. Backfill historical data. 4. Verify the two agree. 5. Switch reads to the new. 6. Stop writing the old. 7. Drop it. Each step ships and can be reversed independently.
+- **N/N-1 rolling skew:** expand online and nullable (`CONCURRENTLY` indexes, `NOT VALID` constraints); drop the old `NOT NULL` *before* stopping old writes; wait a full deploy + rollback window before contracting.
+- **Backfill safety:** make backfills idempotent, throttled, and keyset-paginated (`WHERE new_col IS NULL` or version-guarded so live dual-writes win).
+- **Cross-store consistency:** prefer an outbox/CDC stream or reconciliation job over naive non-atomic dual-writes; verify with shadow reads and read fallback before cutover.
+- **Wire, event & cache evolution:** deploy tolerant **readers before writers**, ignore unknown fields, never reuse deleted field tags/numbers, and drain queues / expire cache TTLs before contracting.
 
 ### The Mikado method
 For changes whose prerequisites are unknown and tangled.
-1. Attempt the goal naively. 2. Note what breaks; those are prerequisites. 3. **Revert.** 4. Attempt each prerequisite the same way, recursively, drawing the dependency graph as you go. 5. When a node works with nothing else breaking, commit it. 6. Work from the leaves back to the goal.
+1. Attempt the goal naively. 2. Note what breaks; those are prerequisites. 3. **Revert.** 4. Attempt each prerequisite the same way, recursively, drawing the dependency graph as you go. 5. When a node works with nothing else breaking, save it (commit only when the user asks or on an approved branch; otherwise record the logical boundary). 6. Work from the leaves back to the goal.
 
 The discipline is in the revert: never keep a broken tree while you dig further in.
 
 ### Bulk mechanical change
-For the same edit at hundreds of sites (rename, signature change, import move), do it with a tool or script (IDE refactoring, codemod, structured search-and-replace), in its **own commit containing nothing else**, and review a sample plus the tool's configuration rather than every line.
+For the same edit at hundreds of sites (rename, signature change, import move), follow the tool hierarchy: **type-aware LSP/compiler tools** (`ts-morph`, Roslyn, `rust-analyzer`, `gopls`) > **format-preserving AST/CST codemods** (`ast-grep`, `LibCST`, `jscodeshift`, OpenRewrite) > never raw regex for code structure. Dry-run first, land the change in its **own commit/diff containing nothing else**, and review a sample plus the tool's configuration rather than every line. After Expand, add a **CI lint ratchet** (ESLint `no-restricted-syntax`, Ruff/`ast-grep` rule) so legacy usage strictly decreases.
 
 ## 8. Version control discipline (and working as an agent)
 
-- **Commit after every verified step.** A green build plus a commit is a save point; when a step goes red, reverting is nearly always faster than debugging.
+- **Record a save point after every verified step.** Check `git status` before editing and never discard pre-existing user changes. Commit only when the user asks (or on an explicitly approved branch); otherwise list the logical commit boundaries. When a step goes red, reverting to the last save point is nearly always faster than debugging.
 - **Separate structural commits from behavioral commits**, and ideally separate pull requests. A reviewer can check "this changes no behavior" or "this changes this one behavior", never both together.
 - **Keep each change reviewable**: a sequence of small, named steps ("Extract PricingPolicy", "Move discount rules into PricingPolicy") beats one large diff.
 
-When acting as an agent with access to a repository:
+When acting as an agent with access to a repository (for multi-module refactors with ≥ 3 modules or high blast radius, pair with `orchestrator-executor` for Scout → isolated-worktree Executor → independent Verifier):
 - Discover how to build and test before editing anything, and run that after every step.
-- Commit on green, with messages naming the refactoring performed. If committing is not appropriate, say where the save points would be.
+- Check `git status` before editing and never discard pre-existing user changes. Record save points on green; commit only when the user asks (or on an explicitly approved branch) with messages naming the refactoring performed — otherwise list logical commit boundaries.
 - If no verification is available, say so *before* proceeding, propose building it (characterization tests), and otherwise restrict yourself to tool-driven or compiler-checked moves.
 - Do not silently widen scope. Note adjacent smells in the report; do not fix them uninvited.
-- For bulk edits, write the script, show it, run it, and report the count of sites changed.
+- For bulk edits, use a type-aware LSP/compiler tool or format-preserving AST/CST codemod (never raw regex for code structure), dry-run first, show the script/config, run it, and report the count of sites changed.
 
 ## 9. When a rewrite is actually right
 
