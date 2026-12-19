@@ -4,6 +4,7 @@ Personal collection of AI agent skills. Each skill lives in `.agents/skills/<nam
 
 | Skill | Purpose |
 | --- | --- |
+| `agentic-3d-modeling` | Phase-gated 3D asset production workflow (research, BOM/material specs, chained visual breakdown, Blender/Three.js modeling, blueprint QA and recursive VLM refinement) |
 | `anymachine` | Reference-first order of work for building machines and many-part props in Blender as one build script |
 | `auditing-3d-geometry` | Verify 3D models are connected, clean and match references before calling them done |
 | `blender-3d-modeling` | Modeling, texturing, rigging, simulation, rendering and export in Blender |
