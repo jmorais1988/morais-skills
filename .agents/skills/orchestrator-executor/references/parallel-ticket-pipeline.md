@@ -51,24 +51,29 @@ and review at merge time — one landing candidate at a time:
    - **Axis 2 — Spec:** check against the GitHub issue / acceptance criteria and conflict resolution quality.
    - **Read from git only:** inspect `git diff main...<rebased-sha>` via git commands; never edit the worktree and never pass the builder's prose summary.
 4. **If review finds blockers or the gate fails on a ticket regression:**
-   - Dispatch the findings (broken behaviour + repro) to a **fresh builder** on that branch.
+   - Route **real defects** (logic, concurrency, spec/invariant failures) to a fresh **Fixer** at the Orchestrator/Verifier tier (`medium`–`xhigh`) on that branch instead of looping them back to a weaker builder.
+   - Route **trivial lint/formatting/typo nits** to a workhorse **Fixer** (`low`–`medium`).
    - Re-rebase onto `main`, re-run the gate, and run a narrow re-review of the fix.
 
 ---
 
 ## 4. Multi-Provider Builder & Risk-Tiered Reviewer Routing
 
-Use same-family routing by default from [`subagent-models`](../../subagent-models/SKILL.md) (or decorrelate the Verifier/Reviewer onto a second configured frontier family when opt-in cross-family verification is active):
+Use same-family routing by default from [`subagent-models`](../../subagent-models/SKILL.md) (checked **`2026-12-19`**; or decorrelate the Verifier/Reviewer onto a second configured frontier family when opt-in cross-family verification is active):
 
-| Runtime (Headless CLI) | Default Builder | Tricky Builder (state-machine / concurrency / security) | Routine Reviewer (UI / settings / tooling) | Standard Reviewer (core / multi-module / cross-cutting) | High-Risk Reviewer (security / concurrency / data-loss / sync) |
-| --- | --- | --- | --- | --- | --- |
-| **Antigravity (`agy ... -p`)** | `--model gemini-4-hydrogen-high --print-timeout 0` | `--model gemini-4-hydrogen-xhigh --print-timeout 0` | `--model gemini-4-neon-medium --mode plan` | `--model gemini-4-neon-high --mode plan` | `--model gemini-4-neon-xhigh --mode plan` *(or `gemini-4-carbon-high`)* |
-| **Claude Code (`claude -p`)** | `--model claude-sonnet-5-5 --effort high` | `--model claude-opus-5-5 --effort high` | `--model claude-sonnet-5-5 --effort medium` | `--model claude-fable-5-2 --effort high` | `--model claude-fable-5-2 --effort xhigh` |
-| **Codex CLI (`codex exec`)** | `-m gpt-6.2-sol -c model_reasoning_effort=high -s workspace-write` | `-m gpt-6.2-astra -c model_reasoning_effort=high -s workspace-write` | `-m gpt-6.2-sol -c model_reasoning_effort=medium -s read-only` | `-m gpt-6.2-astra -c model_reasoning_effort=high -s read-only` | `-m gpt-6.2-astra -c model_reasoning_effort=xhigh -s read-only` |
-| **OpenCode (`opencode run`)** | `-m <family-workhorse> --variant high` | `-m <family-frontier> --variant high` | `-m <family-frontier> --variant medium` | `-m <family-frontier> --variant high` | `-m <family-frontier> --variant xhigh` *(or `high`/`max` per vendor cap)* |
+| Runtime (Headless CLI) | Scout (cap `medium`) | Default Builder | Tricky Builder (state-machine / concurrency / security) | Routine Reviewer (UI / settings / tooling) | Standard Reviewer (core / multi-module) | High-Risk Reviewer (security / concurrency / data-loss) | Fixer (Real Defects / Trivial Nits) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Antigravity (`agy ... -p`)** | `--model gemini-helium-low --mode plan` *(or `gemini-helium-medium`)* | `--model gemini-helium-high --print-timeout 0` | `--model gemini-helium-xhigh --print-timeout 0` | `--model gemini-4-neon-medium --mode plan` | `--model gemini-4-neon-high --mode plan` | `--model gemini-4-neon-xhigh --mode plan` *(or `gemini-4-carbon-high`)* | Real: `--model gemini-4-neon-{medium,high,xhigh}` / Nits: `--model gemini-helium-{low,medium}` |
+| **Claude Code (`claude -p`)** | `--model claude-haiku-5-5 --effort low` *(or `claude-sonnet-5-5` `low`–`medium`)* | `--model claude-sonnet-5-5 --effort high` | `--model claude-sonnet-5-5 --effort xhigh` *(or `claude-opus-5-5 --effort high`)* | `--model claude-opus-5-5 --effort medium` | `--model claude-opus-5-5 --effort high` | `--model claude-opus-5-5 --effort xhigh` *(or `claude-fable-5-2` ceiling)* | Real: `--model claude-opus-5-5 --effort {medium,high,xhigh}` / Nits: `claude-haiku-5-5` or `claude-sonnet-5-5` `--effort low` |
+| **Codex CLI (`codex exec`)** | `-m gpt-6-luna -c model_reasoning_effort=low -s read-only` | `-m gpt-6.2-sol -c model_reasoning_effort=high -s workspace-write` | `-m gpt-6.2-sol -c model_reasoning_effort=xhigh` *(or `gpt-6.3-astra` `high`)* `-s workspace-write` | `-m gpt-6.3-astra -c model_reasoning_effort=medium -s read-only` | `-m gpt-6.3-astra -c model_reasoning_effort=high -s read-only` | `-m gpt-6.3-astra -c model_reasoning_effort=xhigh -s read-only` | Real: `-m gpt-6.3-astra -c model_reasoning_effort={medium,high,xhigh}` / Nits: `-m gpt-6.2-sol` `low` or `gpt-6-luna` |
+| **OpenCode (`opencode run`)** | See [`provider-delegation.md`](provider-delegation.md) *(all 17 providers)* | `-m <family-workhorse> --variant high` | `-m <family-workhorse> --variant xhigh` *(or `<family-frontier> high`)* | `-m <family-frontier> --variant medium` | `-m <family-frontier> --variant high` | `-m <family-frontier> --variant xhigh` *(per vendor cap)* | Real: `<family-frontier>` `{medium,high,xhigh}` / Nits: `<family-workhorse>` or fast Scout `low`–`medium` |
 
 - In `agy`, put all flags **before** `-p "<prompt>"` (`-p` takes the next argument as the prompt), and pass `--print-timeout 0` (wait until completion) for builders that contend on a shared build/test lock (`--mode auto` is account-gated; omit it unless available).
-- Remember vendor effort ceilings from [`subagent-models`](../../subagent-models/SKILL.md) (`gemini-4-carbon` caps at `high`; `gpt-6.2-*` and `gemini-4-*` reject `none`).
+- **ID & effort guardrails** (from [`subagent-models`](../../subagent-models/SKILL.md)):
+  - Gemini Helium's exact API/CLI ID is **`gemini-helium`** (**NOT** `gemini-4-helium`); Antigravity omits `minimal` on Helium (floors at `low`).
+  - **`gpt-6.3-astra`** rejects `none` and `minimal` with HTTP 400 (omit `reasoning.effort` in Persistent Mode); `gemini-4-*` rejects `none` and `minimal`.
+  - **`gemini-4-carbon`** caps at `high` (do not pass `xhigh`).
+  - **Antigravity caps Claude at `high`** (no `xhigh`/`max`) and omits `claude-fable-5-2` / `claude-haiku-5-5`; Claude Code & Anthropic API accept `low`–`max` on all four Claude models.
 
 ---
 

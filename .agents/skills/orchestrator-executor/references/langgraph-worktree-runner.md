@@ -3,7 +3,7 @@
 Reference T2/T4 control plane built with LangGraph (`StateGraph` + `Send` dynamic parallel fan-out) and OS-level `git worktree` isolation.
 
 Key properties:
-- **Same-family by default; environment-gated cross-family verification.** `detect_stack()` inspects active CLI binaries and API keys (`ANTHROPIC_API_KEY` / `claude`, `GEMINI_API_KEY` / `agy`, `OPENAI_API_KEY` / `codex`). With one configured provider, all four roles run same-family; with two or more frontier providers configured, the **Verifier** is automatically decorrelated onto a second family.
+- **Same-family by default; environment-gated cross-family verification.** `detect_stack()` inspects active CLI binaries and API keys (`ANTHROPIC_API_KEY` / `claude`, `GEMINI_API_KEY` / `opencode`, `OPENAI_API_KEY` / `codex`). With one configured provider, all five roles (`scout`, `orchestrator`, `executor`, `verifier`, `fixer`) run same-family; with two or more frontier providers configured, the **Verifier** is automatically decorrelated onto a second family. Checked **`2026-12-19`**.
 - **No race conditions.** Parallel Executor nodes write into separate `git worktree` branches and append structured `SliceResult` dicts via an `Annotated[list[dict], operator.add]` reducer.
 - **Bounded replan loop.** Any `status == "replan_needed"` or failed Verifier verdict routes back to `orchestrator_node` with structured findings up to `max_replans`.
 
@@ -59,6 +59,7 @@ class StackConfig:
     orchestrator: RoleSpec
     executor: RoleSpec
     verifier: RoleSpec
+    fixer: RoleSpec  # populated in detect_stack(); wire into an optional post-verifier fixer_node before re-running verifier
 
 
 def detect_stack() -> StackConfig:
@@ -71,33 +72,42 @@ def detect_stack() -> StackConfig:
     if has_anthropic:
         primary = "anthropic"
         scout = RoleSpec("claude", "claude-haiku-5-5", "low")
-        orchestrator = RoleSpec("claude", "claude-fable-5-2", "high")
+        orchestrator = RoleSpec("claude", "claude-opus-5-5", "high")  # or claude-fable-5-2 ceiling
         executor = RoleSpec("claude", "claude-sonnet-5-5", "high")
-        verifier = RoleSpec("claude", "claude-fable-5-2", "xhigh")
+        verifier = RoleSpec("claude", "claude-opus-5-5", "xhigh")  # or claude-fable-5-2 ceiling
+        fixer = RoleSpec("claude", "claude-opus-5-5", "high")
     elif has_openai:
         primary = "openai"
         scout = RoleSpec("codex", "gpt-6-luna", "low")
-        orchestrator = RoleSpec("codex", "gpt-6.2-astra", "high")
+        orchestrator = RoleSpec("codex", "gpt-6.3-astra", "high")
         executor = RoleSpec("codex", "gpt-6.2-sol", "high")
-        verifier = RoleSpec("codex", "gpt-6.2-astra", "xhigh")
+        verifier = RoleSpec("codex", "gpt-6.3-astra", "xhigh")
+        fixer = RoleSpec("codex", "gpt-6.3-astra", "high")
     elif has_gemini:
         primary = "gemini"
-        scout = RoleSpec("opencode", "google/gemini-3.5-flash-lite", "low")
-        orchestrator = RoleSpec("opencode", "google/gemini-4-carbon", "high")
-        executor = RoleSpec("opencode", "google/gemini-4-neon", "high")
-        verifier = RoleSpec("opencode", "google/gemini-4-carbon", "high")
+        scout = RoleSpec("opencode", "google/gemini-helium", "low")  # or google/gemini-3.5-flash-lite for bulk sweeps
+        orchestrator = RoleSpec("opencode", "google/gemini-4-neon", "high")
+        executor = RoleSpec("opencode", "google/gemini-helium", "high")  # NOT google/gemini-4-helium
+        verifier = RoleSpec("opencode", "google/gemini-4-neon", "xhigh")  # or google/gemini-4-carbon at high
+        fixer = RoleSpec("opencode", "google/gemini-4-neon", "high")
     else:
         raise RuntimeError("No supported CLI + API key pair detected in environment.")
 
     # Decorrelate Verifier onto a second configured frontier family when available
     if primary != "gemini" and has_gemini:
-        verifier = RoleSpec("opencode", "google/gemini-4-carbon", "high")
+        verifier = RoleSpec("opencode", "google/gemini-4-neon", "xhigh")
     elif primary != "anthropic" and has_anthropic:
-        verifier = RoleSpec("claude", "claude-fable-5-2", "xhigh")
+        verifier = RoleSpec("claude", "claude-opus-5-5", "xhigh")
     elif primary != "openai" and has_openai:
-        verifier = RoleSpec("codex", "gpt-6.2-astra", "xhigh")
+        verifier = RoleSpec("codex", "gpt-6.3-astra", "xhigh")
 
-    return StackConfig(scout=scout, orchestrator=orchestrator, executor=executor, verifier=verifier)
+    return StackConfig(
+        scout=scout,
+        orchestrator=orchestrator,
+        executor=executor,
+        verifier=verifier,
+        fixer=fixer,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -141,7 +151,7 @@ def run_agent_cli(
     schema_path: Path | None = None,
 ) -> dict[str, Any]:
     if role.harness == "claude":
-        cmd = ["claude", "-p", "--model", role.model, "--output-format", "json"]
+        cmd = ["claude", "-p", "--model", role.model, "--effort", role.effort, "--output-format", "json"]
         if schema_path:
             cmd += ["--json-schema", schema_path.read_text(encoding="utf-8")]
         cmd.append(prompt)
