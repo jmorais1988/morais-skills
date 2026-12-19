@@ -29,7 +29,7 @@ Headless / CLI (prints one line: INTERCHANGE_CHECK <json>):
   Targets default to the selected objects. Exports go to --out (default: a temp dir, deleted unless --keep).
 Live (Blender:execute_blender_code): set before exec
     INTERCHANGE_OPTS = {"op": "usd", "objects": ["GEO_Crate"], "units": "CENTIMETERS"}   -> `result` dict
-    INTERCHANGE_OPTS = {"op": "library-selftest", "out_dir": "D:/tmp/selftest", "script": "<path to this file>"}
+    INTERCHANGE_OPTS = {"op": "library-selftest", "out_dir": "<temp_dir>/selftest", "script": "<path to this file>"}
     (all ops are safe live: usd / alembic / library remove the imported data and the temporary scene afterwards
     and restore the source scene's frame range/selection; library-selftest spawns a child process. When the file is
     exec'd through a bridge `__file__` is undefined, so pass `script` = the path of this file for the child.)

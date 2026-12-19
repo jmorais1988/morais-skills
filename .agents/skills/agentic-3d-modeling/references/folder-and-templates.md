@@ -100,7 +100,7 @@ Create at workspace initialization (Phase 0) and update at every phase gate, pai
 }
 ```
 
-> **Rules**: `asset_type` is `"hard-surface" | "organic" | "articulated"`. `modeling_strategy` is `"procedural-bpy" | "ai-mesh-plus-cleanup" | "hybrid-cross-validated"`. `visual_backends.comfyui_target` is `"remote-mcp" | "local" | "none" | "ask"` (resolve `"ask"` with the user if project instructions don't specify Remote ComfyUI MCP/server vs. Local ComfyUI). Set `phase_4_motion_frames` and `phase_4_audio` to `"n/a"` only for strictly static decorative props when audio is neither requested nor applicable. Record every user-approved external/Gemini call in `paid_api_approvals` (`{"service": "...", "model": "...", "est_calls": 4, "approved": true}`).
+> **Rules**: `asset_type` is `"hard-surface" | "organic" | "articulated"`. `modeling_strategy` is `"procedural-bpy" | "ai-mesh-plus-cleanup" | "hybrid-cross-validated"`. `visual_backends.comfyui_target` is `"local" | "remote" | "none" | "ask"` (resolve `"ask"` with the user if project instructions don't specify Remote ComfyUI MCP/server vs. Local ComfyUI). Set `phase_4_motion_frames` and `phase_4_audio` to `"n/a"` only for strictly static decorative props when audio is neither requested nor applicable. Record every user-approved external/Gemini call in `paid_api_approvals` (`{"service": "...", "model": "...", "est_calls": 4, "approved": true}`).
 
 ---
 

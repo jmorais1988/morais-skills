@@ -3,6 +3,7 @@
 One line per change: date · type (script / reference / fix / failure / source / structure) · generalized summary.
 Never include project, file, asset, client or person names, paths, or details of the job that prompted the change (`references/self-improvement.md` §3).
 
+- 2026-12 · fix · Portability cleanup: replace sandbox and drive-letter example paths in reference-gathering and interchange_check; note that ComfyUI setups may be local or remote.
 - 2026-11 · reference · Blender version changes 5.1–5.3: script-breaking renames, new game-asset features and upgrade notes, each marked release-notes vs verified in a 5.2 install; routing row for failed API names.
 - 2026-11 · fix · Boolean solver enum `FLOAT` (not `FAST`) and modifier default `EXACT`; Mirror `use_bisect_axis`; negative-scale apply flips normals (5.1 `corrective_flip_normals`); stroke `brush_toggle`; built-in loop operators (circularize, space evenly, flatten); UV winding/tile selection and `use_original_bounds`; Raycast node engine limits; FBX shape-key normals; asset-listing command confirmed; Bevel modifier `profile` default 0.5; Bump node default values stated.
 - 2026-11 · reference · Geometry Nodes from code: 5.2 modifier input/output properties, socket-by-name rule, Mesh Bevel / Merge Points / Transfer Attributes nodes, modifiers on Empties; `Window.screenshot`; user site-packages flag.

@@ -59,7 +59,7 @@ Component references catch the details generic "whole object" images hide: fille
 
 ## 5. Folder organization
 
-Create a `references/` folder beside the `.blend` (or in `/mnt/user-data/outputs/<asset>/references/` when working in the sandbox):
+Create a `references/` folder beside the `.blend` (or inside the active output directory when working in a sandbox):
 
 ```
 references/
@@ -103,7 +103,7 @@ Convert pixel readings to ratios of one reference dimension (total height, head 
 - the subject is fictional, a hybrid, or a stylized brief with no style references;
 - component close-ups are missing (fastener layout, material surface, how parts join).
 
-Then, if an image-generation tool is present (image MCP tools such as `generate_image`/`text_to_image`, ComfyUI MCPs, CLI image generators, or any other generator in the session — check once and note what exists; respect billing/consent rules):
+Then, if an image-generation tool is present (image MCP tools such as `generate_image`/`text_to_image`, local or remote ComfyUI setups/MCPs, CLI image generators, or any other generator in the session — check once and note what exists; respect billing/consent rules):
 - Generate **orthographic** views: "front orthographic view of X, plain grey background, neutral lighting, no perspective, full object in frame". Then side, top, back. A single turnaround sheet ("front, side, back views side by side, same scale") keeps views more consistent than separate prompts; crop it into views.
 - Generate **component close-ups** with the same prompt stem and seed so parts are consistent.
 - **Image editing from a real photo** (image-to-image / edit): the best way to get a missing angle or variant of a real object — pass the best photo and ask for the other view; still design intent, not measurement.

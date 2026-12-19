@@ -42,7 +42,7 @@ Layer procedural masks over any source (edge wear, cavity dirt, dust on top face
 
 ## 3. Image-generated textures → full PBR set (`scripts/pbr_from_image.py`)
 
-**Detect** a generator first — any image-generation tool available in the session: MCP image tools (`generate_image`, `text_to_image`, `flux_text_to_image`), ComfyUI MCPs (`execute_workflow`, e.g. CHORD PBR graphs), a CLI image generator, add-ons (StableGen). Follow its consent/billing rules. None available: library textures or procedurals.
+**Detect** a generator first — any image-generation tool available in the session: MCP image tools (`generate_image`, `text_to_image`, `flux_text_to_image`), local or remote ComfyUI setups/MCPs (e.g. `execute_workflow`, CHORD PBR graphs), a CLI image generator, add-ons (StableGen). Follow its consent/billing rules. None available: library textures or procedurals.
 
 **Generate only the albedo** (optionally a grayscale height). Generated normal/roughness/AO maps are unreliable (non-unit normals, random green convention, lighting painted into roughness); derive data maps with code.
 

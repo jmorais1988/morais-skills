@@ -11,7 +11,7 @@ Generate Phases 3–4 sequentially so structural lines, materials, and proportio
 
 | Backend Tier | Services / Models | Cost Gate Required? | Notes |
 |---|---|---|---|
-| **Self-Hosted ComfyUI (Local OR Remote MCP/Server)** | Flux Kontext / FLUX.2, Qwen-Image, Wan2.2, HunyuanVideo, MMAudio, TangoFlux, Stable Audio Open, AudioLDM 2, TRELLIS | **No** (free/self-hosted) | **Ask user preference (`remote-mcp` vs `local`)** if both may exist and project instructions don't specify |
+| **Self-Hosted ComfyUI (Local OR Remote MCP/Server)** | Flux Kontext / FLUX.2, Qwen-Image, Wan2.2, HunyuanVideo, MMAudio, TangoFlux, Stable Audio Open, AudioLDM 2, TRELLIS | **No** (free/self-hosted) | **Ask user preference (`local` vs `remote`)** if both may exist and project instructions don't specify |
 | **Gemini Paid APIs (`gemini-api` / GenAI SDK)** | `gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `gemini-3-pro-image`, `gemini-3.1-flash-lite-image`, `gemini-omni-1.2-flash`, `veo-3.1`/`veo-3`, `genie-4`, `lyria-3.5`, `gemini-3.8-flash-tts` | **YES — Ask First** | Log approval in `manifest.json` (`paid_api_approvals`) |
 | **External Paid APIs** | **Ideogram** cloud API, **ElevenLabs SFX**, **fal.ai**, cloud 3D meshers (Tripo/Meshy/Rodin cloud) | **YES — Ask First** | Never call silently without user sign-off |
 
@@ -44,9 +44,9 @@ On Gemini failure, retry **up to 3 times** with capped exponential backoff + jit
 | Retry 2 | `10s` + `0.2–1.0s` jitter | Wait **≥25s** | `10s` + jitter | — |
 | Retry 3 | `22s` + `0.2–1.0s` jitter | Wait **≥40s** -> fall back on fail | `22s` + jitter -> fall back on fail | — |
 
-### Tier 3: Fallback / Self-Hosted ComfyUI (Remote MCP vs. Local Setup)
+### Tier 3: Fallback / Self-Hosted ComfyUI (Local or Remote Setup)
 If Gemini is not being used (or lacks cost-gate approval), OR fails after 3 retries:
-1. **Resolve ComfyUI Backend Preference**: If project instructions do not explicitly say whether to use a **Remote ComfyUI MCP/server** or a **Local ComfyUI setup**, check which endpoints/installations are available and **ask the user's preference** before submitting ComfyUI jobs (or skip ComfyUI if unavailable/under maintenance). Record the answer in `manifest.json` (`visual_backends.comfyui_target`: `"remote-mcp" | "local" | "none"`) so later phases don't re-ask.
+1. **Resolve ComfyUI Backend Preference**: If project instructions do not explicitly say whether to use a **Remote ComfyUI MCP/server** or a **Local ComfyUI setup**, check which endpoints/installations are available and **ask the user's preference** before submitting ComfyUI jobs (or skip ComfyUI if unavailable/under maintenance). Record the answer in `manifest.json` (`visual_backends.comfyui_target`: `"local" | "remote" | "none"`) so later phases don't re-ask.
 2. **Preferred Models**:
    - **Images / Editing**: **Ideogram** 3+ (if approved/hosted), **Qwen-Image** (~35–40 steps, balanced CFG/APG), or **Flux Kontext / FLUX.2**.
    - **Video**: **Wan2.2** or **HunyuanVideo** (first/last-frame or image-conditioned).
