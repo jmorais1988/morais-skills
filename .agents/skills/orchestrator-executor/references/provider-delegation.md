@@ -1,4 +1,4 @@
-# Per-Provider Five-Role Delegation (checked `2026-12-19`)
+# Per-Provider Five-Role Delegation (Claude checked `2026-12-22`; others `2026-12-19`)
 
 Model IDs, effort levels, and API gotchas for mapping the five [`orchestrator-executor`](../SKILL.md) roles (**Orchestrator**, **Scout**, **Executor / Implementer**, **Verifier / Reviewer**, **Fixer**) across all **17 verified provider families** (plus 2 watchlist candidates). Keep [`subagent-models`](../../subagent-models/SKILL.md) as the single source of truth for full rankings and cross-vendor benchmarks.
 
@@ -10,8 +10,8 @@ Model IDs, effort levels, and API gotchas for mapping the five [`orchestrator-ex
 |---|---|---|---|---|---|
 | **Google Gemini (Antigravity)** | `gemini-4-neon` (`high`; `xhigh` hard; `gemini-4-carbon` `high` ceiling) | `gemini-helium` (`low`–`medium`) | `gemini-helium` (`high`; `medium` mech / `xhigh` tricky) | `gemini-4-neon` (`medium` / `high` / `xhigh`; `gemini-4-carbon` `high` optional) | `gemini-4-neon` (`medium`–`xhigh`; `gemini-helium` `low`–`medium` nits) |
 | **Google Gemini (Direct API)** | `gemini-4-neon` (`high`; `xhigh` hard; `gemini-4-carbon` `high` ceiling) | `gemini-3.5-flash-lite` (`low` bulk) or `gemini-helium` (`minimal`–`medium`) | `gemini-helium` (`high`; `medium` mech / `xhigh` tricky) | `gemini-4-neon` (`medium` / `high` / `xhigh`; `gemini-4-carbon` `high` optional) | `gemini-4-neon` (`medium`–`xhigh`; `gemini-helium` `minimal`–`medium` nits) |
-| **Anthropic Claude (Antigravity)** | `claude-opus-5-5` (`high`) | `claude-sonnet-5-5` (`low`–`medium`) | `claude-sonnet-5-5` (`high`; `medium` mech) | `claude-opus-5-5` (`medium` / `high`) | `claude-opus-5-5` (`medium`–`high`; `claude-sonnet-5-5` `low` nits) |
-| **Anthropic Claude (API / Claude Code)** | `claude-opus-5-5` (`high`; `xhigh` hard; `claude-fable-5-2` `high`–`xhigh` ceiling) | `claude-haiku-5-5` (`low`–`medium`) | `claude-sonnet-5-5` (`high`; `medium` mech / `xhigh` tricky) | `claude-opus-5-5` (`medium` / `high` / `xhigh`; `claude-fable-5-2` `xhigh` ceiling) | `claude-opus-5-5` (`medium`–`xhigh`; `claude-haiku-5-5` `low` nits) |
+| **Anthropic Claude (Antigravity)** | `claude-opus-5-6` (`high`) | `claude-sonnet-5-6` (`low`–`medium`) | `claude-sonnet-5-6` (`high`; `medium` mech) | `claude-opus-5-6` (`medium` / `high`) | `claude-opus-5-6` (`medium`–`high`; `claude-sonnet-5-6` `low` nits) |
+| **Anthropic Claude (API / Claude Code)** | `claude-opus-5-6` (`high`; `xhigh` hard) | `claude-haiku-5-5` (`low`–`medium`) | `claude-sonnet-5-6` (`high`; `medium` mech / `xhigh` tricky) | `claude-opus-5-6` (`medium` / `high` / `xhigh`) | `claude-opus-5-6` (`medium`–`xhigh`; `claude-haiku-5-5` `low` nits) |
 | **OpenAI (API / Codex)** | `gpt-6.3-astra` (`high`; `xhigh` hard) | `gpt-6-luna` (`low` / no reasoning) | `gpt-6.2-sol` (`high`; `medium` mech / `xhigh` tricky) | `gpt-6.3-astra` (`medium` / `high` / `xhigh`) | `gpt-6.3-astra` (`medium`–`xhigh`; `gpt-6.2-sol` `low` or `gpt-6-luna` nits) |
 
 ### API gotchas (Frontier Big 3)
@@ -21,9 +21,9 @@ Model IDs, effort levels, and API gotchas for mapping the five [`orchestrator-ex
   - `gemini-4-neon` and `gemini-4-hydrogen` reject `minimal` with HTTP 400. `gemini-4-carbon` ($4/$20 after intro pricing ended) **caps at `high`** (`xhigh` and `minimal` return HTTP 400; default `medium`). Legacy numeric `thinking_budget` returns HTTP 400 `INVALID_ARGUMENT` on Gemini 4.
   - `gemini-3.5-flash-lite` ($0.30/$2.50 vs `gemini-helium` $1.50/$7.50) is the cost-efficient choice for bulk read-only API scouting.
 - **Anthropic Claude:**
-  - All 4 public models (`claude-fable-5-2`, `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`) accept `output_config.effort` (API) / `--effort` (Claude Code): `low`, `medium`, `high`, `xhigh`, `max`. Defaults: `fable-5-2` = `high`, `opus-5-5` = `medium`, `sonnet-5-5` = `high`, `haiku-5-5` = `medium`.
-  - **Harness mismatch:** Antigravity only exposes `claude-opus-5-5` and `claude-sonnet-5-5`, **capped at `high`**, and omits `claude-fable-5-2` and `claude-haiku-5-5` (`Mythos 5.2` remains org-gated). Adaptive thinking is always on across the 5.5 / Fable 5.2 family and cannot be disabled.
-  - Use `claude-haiku-5-5` (API/CC) or `claude-sonnet-5-5` (`low`, Antigravity) for trivial Claude Fixer nits.
+  - All 3 active public models (`claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5`) accept `output_config.effort` (API) / `--effort` (Claude Code): `low`, `medium`, `high`, `xhigh`, `max` (all default to `medium`). `claude-fable-5-2` is obsolete and superseded by `claude-opus-5-6` across all frontier roles.
+  - **Harness mismatch:** Antigravity only exposes `claude-opus-5-6` and `claude-sonnet-5-6`, **capped at `high`**, and omits `claude-haiku-5-5` (`Mythos 5.2` remains org-gated). Adaptive thinking is always on across Opus 5.6, Sonnet 5.6, and Haiku 5.5 and cannot be disabled.
+  - Use `claude-haiku-5-5` (API/CC) or `claude-sonnet-5-6` (`low`, Antigravity) for trivial Claude Fixer nits.
 - **OpenAI:**
   - `gpt-6.3-astra` (and 2x-priced `gpt-6.3-astra-fast`) supersedes `gpt-6.2-astra` at $8/$40; `gpt-6.2-sol` and `gpt-6-luna` remain current.
   - `gpt-6.3-astra` accepts `reasoning.effort` / `reasoning_effort`: `low`, `medium`, `high`, `xhigh`, `max` (default `high`); `none` and `minimal` return **HTTP 400**. Avoid `none` on `gpt-6.2-sol`. `gpt-6-luna` is a non-reasoning fast model.

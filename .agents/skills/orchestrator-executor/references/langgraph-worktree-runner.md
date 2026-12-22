@@ -3,7 +3,7 @@
 Reference T2/T4 control plane built with LangGraph (`StateGraph` + `Send` dynamic parallel fan-out) and OS-level `git worktree` isolation.
 
 Key properties:
-- **Same-family by default; environment-gated cross-family verification.** `detect_stack()` inspects active CLI binaries and API keys (`ANTHROPIC_API_KEY` / `claude`, `GEMINI_API_KEY` / `opencode`, `OPENAI_API_KEY` / `codex`). With one configured provider, all five roles (`scout`, `orchestrator`, `executor`, `verifier`, `fixer`) run same-family; with two or more frontier providers configured, the **Verifier** is automatically decorrelated onto a second family. Checked **`2026-12-19`**.
+- **Same-family by default; environment-gated cross-family verification.** `detect_stack()` inspects active CLI binaries and API keys (`ANTHROPIC_API_KEY` / `claude`, `GEMINI_API_KEY` / `opencode`, `OPENAI_API_KEY` / `codex`). With one configured provider, all five roles (`scout`, `orchestrator`, `executor`, `verifier`, `fixer`) run same-family; with two or more frontier providers configured, the **Verifier** is automatically decorrelated onto a second family. Claude checked **`2026-12-22`**; others **`2026-12-19`**.
 - **No race conditions.** Parallel Executor nodes write into separate `git worktree` branches and append structured `SliceResult` dicts via an `Annotated[list[dict], operator.add]` reducer.
 - **Bounded replan loop.** Any `status == "replan_needed"` or failed Verifier verdict routes back to `orchestrator_node` with structured findings up to `max_replans`.
 
@@ -72,10 +72,10 @@ def detect_stack() -> StackConfig:
     if has_anthropic:
         primary = "anthropic"
         scout = RoleSpec("claude", "claude-haiku-5-5", "low")
-        orchestrator = RoleSpec("claude", "claude-opus-5-5", "high")  # or claude-fable-5-2 ceiling
-        executor = RoleSpec("claude", "claude-sonnet-5-5", "high")
-        verifier = RoleSpec("claude", "claude-opus-5-5", "xhigh")  # or claude-fable-5-2 ceiling
-        fixer = RoleSpec("claude", "claude-opus-5-5", "high")
+        orchestrator = RoleSpec("claude", "claude-opus-5-6", "high")
+        executor = RoleSpec("claude", "claude-sonnet-5-6", "high")
+        verifier = RoleSpec("claude", "claude-opus-5-6", "xhigh")
+        fixer = RoleSpec("claude", "claude-opus-5-6", "high")
     elif has_openai:
         primary = "openai"
         scout = RoleSpec("codex", "gpt-6-luna", "low")
@@ -97,7 +97,7 @@ def detect_stack() -> StackConfig:
     if primary != "gemini" and has_gemini:
         verifier = RoleSpec("opencode", "google/gemini-4-neon", "xhigh")
     elif primary != "anthropic" and has_anthropic:
-        verifier = RoleSpec("claude", "claude-opus-5-5", "xhigh")
+        verifier = RoleSpec("claude", "claude-opus-5-6", "xhigh")
     elif primary != "openai" and has_openai:
         verifier = RoleSpec("codex", "gpt-6.3-astra", "xhigh")
 

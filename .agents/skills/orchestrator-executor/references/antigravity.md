@@ -2,28 +2,28 @@
 
 Orchestrator + Executor recipes across Antigravity's five surfaces: `plan_execute_protocol` (T1), `run_workflow` Python DAGs (T2), `/swarm` (T3), headless `agy -p` subprocesses (T4), and the `google-antigravity` Python SDK.
 
-Model tier note (from [`subagent-models`](../../subagent-models/SKILL.md), checked **`2026-12-19`**): Antigravity's `invoke_subagent` and `run_workflow` `model` argument accepts the fixed enum `flash_lite | flash | pro | inherit` (plus explicit Antigravity model+effort IDs below where supported, not raw vendor API IDs). In two-phase Plan/Execute mode (`plan_execute_protocol`), `exit_plan_mode` steps the execution turn down one rung from `Model Selection`:
+Model tier note (from [`subagent-models`](../../subagent-models/SKILL.md), Claude checked **`2026-12-22`**; Gemini **`2026-12-19`**): Antigravity's `invoke_subagent` and `run_workflow` `model` argument accepts the fixed enum `flash_lite | flash | pro | inherit` (plus explicit Antigravity model+effort IDs below where supported, not raw vendor API IDs). In two-phase Plan/Execute mode (`plan_execute_protocol`), `exit_plan_mode` steps the execution turn down one rung from `Model Selection`:
 
 | Session `Model Selection` / Stack | Planning turn | Execution turn | `Model: "inherit"` (from execution) | `Model: "pro"` (from execution) |
 |---|---|---|---|---|
-| **Orchestrator (Neon)** (`gemini-pro-orchestrator-neon`) | **Gemini 4 Neon** | **Gemini Helium** / **Gemini 4 Hydrogen** | **Gemini Helium** / **Hydrogen** | **Gemini Helium** / **Hydrogen** |
-| **Orchestrator (Carbon)** (`gemini-pro-orchestrator`) | **Gemini 4 Carbon** | **Gemini 4 Hydrogen** | **Gemini 4 Hydrogen** | **Gemini 4 Hydrogen** |
-| **Gemini 4 Carbon** | Gemini 4 Carbon | **Gemini 4 Neon** | **Gemini 4 Neon** (use for Judgment / High-stakes) | **Gemini 4 Hydrogen** (steps down!) |
-| **Gemini 4 Neon** | Gemini 4 Neon | **Gemini 4 Hydrogen** | **Gemini 4 Hydrogen** | **Gemini 4 Hydrogen** |
-| **Claude Opus 5.5** | Claude Opus 5.5 | **Claude Sonnet 5.5** | **Claude Sonnet 5.5** | **Claude Sonnet 5.5** |
+| **Orchestrator (Neon)** (`gemini-pro-orchestrator-neon`) | **Gemini 4 Neon** | **Gemini Helium** | **Gemini Helium** | **Gemini Helium** |
+| **Orchestrator (Carbon)** (`gemini-pro-orchestrator`) | **Gemini 4 Carbon** | **Gemini Helium** | **Gemini Helium** | **Gemini Helium** |
+| **Gemini 4 Carbon** | Gemini 4 Carbon | **Gemini 4 Neon** | **Gemini 4 Neon** (use for Judgment / High-stakes) | **Gemini Helium** (steps down!) |
+| **Gemini 4 Neon** | Gemini 4 Neon | **Gemini Helium** | **Gemini Helium** | **Gemini Helium** |
+| **Claude Opus 5.6** | Claude Opus 5.6 | **Claude Sonnet 5.6** | **Claude Sonnet 5.6** | **Claude Sonnet 5.6** |
 
 Exact model+effort IDs exposed in `invoke_subagent` (when supported), `/swarm`, and `agy models`:
 - **Gemini 4 Neon:** `gemini-4-neon-low`, `gemini-4-neon-medium`, `gemini-4-neon-high`, `gemini-4-neon-xhigh`
 - **Gemini 4 Carbon:** `gemini-4-carbon-low`, `gemini-4-carbon-medium`, `gemini-4-carbon-high` (caps at `high`)
 - **Gemini Helium:** `gemini-helium-low`, `gemini-helium-medium`, `gemini-helium-high`, `gemini-helium-xhigh`
 - **Gemini 4 Hydrogen:** `gemini-4-hydrogen-low`, `gemini-4-hydrogen-medium`, `gemini-4-hydrogen-high`, `gemini-4-hydrogen-xhigh`
-- **Claude (Antigravity catalog):** `claude-opus-5-5-low`, `claude-opus-5-5-medium`, `claude-opus-5-5-high`, `claude-sonnet-5-5-low`, `claude-sonnet-5-5-medium`, `claude-sonnet-5-5-high`
+- **Claude (Antigravity catalog):** `claude-opus-5-6-low`, `claude-opus-5-6-medium`, `claude-opus-5-6-high`, `claude-sonnet-5-6-low`, `claude-sonnet-5-6-medium`, `claude-sonnet-5-6-high`
 - **Orchestrator presets:** `gemini-pro-orchestrator-neon`, `gemini-pro-orchestrator`
 
 > **ID & ceiling guardrails (Antigravity vs direct API):**
 > - The API/CLI ID is **`gemini-helium`** (**NOT** `gemini-4-helium`). Google dropped the `4` prefix.
 > - Antigravity **omits `minimal`** on `gemini-helium` (floors at `low`; the Gemini API itself accepts `minimal`–`xhigh`).
-> - Antigravity **caps Claude at `high`** (no `xhigh`/`max`) and **omits `claude-fable-5-2` and `claude-haiku-5-5`** (both exist only on the direct Anthropic API / Claude Code).
+> - Antigravity **caps Claude at `high`** (no `xhigh`/`max`) and **omits `claude-haiku-5-5`** (available only on the direct Anthropic API / Claude Code).
 
 Verify the resolved model on the first spawn of a session or phase by reading the `model` field of the first `PLANNER_RESPONSE` line in the subagent's `transcript.jsonl`. If a session's execution turn sits below the model the user requested, inform the user to raise `Model Selection` instead of passing `model="pro"`.
 
@@ -196,7 +196,7 @@ When you need exact model and reasoning-effort pinning per worker (for example, 
 
 - `agy` uses the subprocess working directory (`cwd`) as its workspace — run each builder with `cwd` set to its worktree.
 - **Flag ordering matters:** `-p` takes the immediately following argument as its prompt, so put all flags (`--model`, `--mode`, `--print-timeout`, `--add-dir`, etc.) **before** `-p "<prompt>"` (never `agy -p --model ...`).
-- Run `agy models` to verify exact model+effort IDs available in the active account (e.g., `gemini-helium-low`, `gemini-helium-medium`, `gemini-helium-high`, `gemini-helium-xhigh`, `gemini-4-hydrogen-{low,medium,high,xhigh}`, `gemini-4-neon-{low,medium,high,xhigh}`, `gemini-4-carbon-{low,medium,high}`, `claude-sonnet-5-5-{low,medium,high}`, `claude-opus-5-5-{low,medium,high}`, `gemini-pro-orchestrator-neon`, `gemini-pro-orchestrator`). Note: **`gemini-helium`** (NOT `gemini-4-helium`), no `minimal` on Helium in Antigravity, Claude caps at `high` and omits `claude-fable-5-2` / `claude-haiku-5-5`.
+- Run `agy models` to verify exact model+effort IDs available in the active account (e.g., `gemini-helium-low`, `gemini-helium-medium`, `gemini-helium-high`, `gemini-helium-xhigh`, `gemini-4-hydrogen-{low,medium,high,xhigh}`, `gemini-4-neon-{low,medium,high,xhigh}`, `gemini-4-carbon-{low,medium,high}`, `claude-sonnet-5-6-{low,medium,high}`, `claude-opus-5-6-{low,medium,high}`, `gemini-pro-orchestrator-neon`, `gemini-pro-orchestrator`). Note: **`gemini-helium`** (NOT `gemini-4-helium`), no `minimal` on Helium in Antigravity, Claude caps at `high` and omits `claude-haiku-5-5`.
 - Pass `--print-timeout 0` (wait until the turn completes; avoid short timeouts like `20m` when parallel builders contend on a shared build/test lock, since queue waits can push healthy builders past the deadline). Omit `--mode auto` unless confirmed available on the account (it warns and falls back to default mode otherwise); add `--dangerously-skip-permissions` when unattended lock/test commands require auto-approval, and `--output-format json --json-schema ...` when structured return JSON is needed.
 
 ### Read-Only Scout (cap at `medium`)

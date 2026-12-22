@@ -8,7 +8,7 @@ Effort inheritance warning: in OpenCode, pinning `model` on a subagent can drop 
 
 ## 1. Same-Family Default (`opencode.json`)
 
-Default to one active provider family across all roles (`anthropic/*`, `openai/*`, or `google/*`). Example using the everyday Anthropic stack (`claude-opus-5-5` + `claude-sonnet-5-5` + `claude-haiku-5-5`, checked **`2026-12-19`**; swap `claude-opus-5-5` → `claude-fable-5-2` for the highest-stakes ceiling, or swap provider/model IDs from [`subagent-models`](../../subagent-models/SKILL.md) for other families):
+Default to one active provider family across all roles (`anthropic/*`, `openai/*`, or `google/*`). Example using the Anthropic stack (`claude-opus-5-6` + `claude-sonnet-5-6` + `claude-haiku-5-5`, checked **`2026-12-22`**; swap provider/model IDs from [`subagent-models`](../../subagent-models/SKILL.md) for other families):
 
 ```json
 {
@@ -17,14 +17,14 @@ Default to one active provider family across all roles (`anthropic/*`, `openai/*
     "plan": {
       "description": "Frontier Orchestrator: decomposes work into disjoint Slice Briefs without editing code.",
       "mode": "primary",
-      "model": "anthropic/claude-opus-5-5",
+      "model": "anthropic/claude-opus-5-6",
       "reasoningEffort": "high",
       "tools": { "write": false, "edit": false }
     },
     "build": {
       "description": "Workhorse Executor: implements approved slices and runs verification commands.",
       "mode": "primary",
-      "model": "anthropic/claude-sonnet-5-5",
+      "model": "anthropic/claude-sonnet-5-6",
       "reasoningEffort": "high"
     },
     "scout": {
@@ -37,20 +37,20 @@ Default to one active provider family across all roles (`anthropic/*`, `openai/*
     "slice-executor": {
       "description": "Bounded slice worker editing only owned_paths and returning structured test output.",
       "mode": "subagent",
-      "model": "anthropic/claude-sonnet-5-5",
+      "model": "anthropic/claude-sonnet-5-6",
       "reasoningEffort": "high"
     },
     "verifier": {
       "description": "Fresh-context high-stakes auditor inspecting git diff and rerunning tests directly.",
       "mode": "subagent",
-      "model": "anthropic/claude-opus-5-5",
+      "model": "anthropic/claude-opus-5-6",
       "reasoningEffort": "xhigh",
       "tools": { "write": false, "edit": false }
     },
     "fixer": {
       "description": "Targeted defect fixer for verifier or gate failures (route trivial lint/typo nits to haiku-5-5 at low).",
       "mode": "subagent",
-      "model": "anthropic/claude-opus-5-5",
+      "model": "anthropic/claude-opus-5-6",
       "reasoningEffort": "high"
     }
   }
@@ -113,14 +113,12 @@ OpenCode auto-discovers role prompts placed in `.opencode/agents/`:
 ---
 description: Fresh-context high-stakes code verifier inspecting git diff and test exit codes
 mode: subagent
-model: anthropic/claude-opus-5-5
+model: anthropic/claude-opus-5-6
 variant: xhigh
 ---
 You are an independent Verifier. Never trust Executor summaries.
 Inspect `git diff` against the Slice Brief invariants and owned_paths, run every verification command directly, and report Pass or exact `file:line` defects.
 ```
-
-*(Pin `anthropic/claude-fable-5-2` at `variant: xhigh` for highest-stakes ceiling sign-off.)*
 
 ### `.opencode/agents/slice-executor.md`
 
@@ -128,7 +126,7 @@ Inspect `git diff` against the Slice Brief invariants and owned_paths, run every
 ---
 description: Bounded slice executor operating inside owned_paths with strict Re-plan escalation
 mode: subagent
-model: anthropic/claude-sonnet-5-5
+model: anthropic/claude-sonnet-5-6
 variant: high
 ---
 Execute ONLY the assigned Slice Brief.
@@ -143,12 +141,12 @@ Execute ONLY the assigned Slice Brief.
 ---
 description: Targeted defect fixer resolving verifier or gate failures without broadening scope
 mode: subagent
-model: anthropic/claude-opus-5-5
+model: anthropic/claude-opus-5-6
 variant: high
 ---
 Fix ONLY the verified defects listed (exact file:line and repro) without touching unrelated files.
 Re-run the affected verification commands and report exact exit codes.
-Escalate to `variant: xhigh` (or `anthropic/claude-fable-5-2`) for subtle bugs; route trivial lint/typo nits to `anthropic/claude-haiku-5-5` at `variant: low`.
+Escalate to `variant: xhigh` for subtle bugs; route trivial lint/typo nits to `anthropic/claude-haiku-5-5` at `variant: low`.
 ```
 
 ---

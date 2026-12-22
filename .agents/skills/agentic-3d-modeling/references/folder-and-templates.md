@@ -217,7 +217,7 @@ Every rubric must be objectively scoreable (`PASS` / `FAIL`) from renders or `bm
 - **Blender Version**: `5.x`
 - **Comparison Sheet (with Low-Clutter Blueprint Preview)**: `05-qa-renders/comparison_sheet_v1.png`
 - **Recursive Target Cycles**: `0` (max `3`) -> `05-qa-renders/recursive-targets/`
-- **Reviewer Model Tier**: `Gemini 4 Neon` / `Claude Opus 5.5`
+- **Reviewer Model Tier**: `Gemini 4 Neon` / `Claude Opus 5.6`
 
 ## 1. Automated `bpy` / `bmesh` Pre-Render Gate (0 LLM Tokens)
 

@@ -30,7 +30,7 @@ For every 3D asset, follow this strict phase-gated workflow under `/3d/models/{c
 **Hard Pre-Modeling Gate**: AI agents MUST NOT begin 3D modeling until Phases 1–4 (`01-research`, `02-description-breakdown`, `03-visual-breakdown/*`) are complete and verified.
 
 5. **Phase 5 (`04-modeling/` & `05-qa-renders/`)**:
-   - **Tiered Agent Routing**: Use quicker models (**Gemini 4 Hydrogen** / **Claude Sonnet 5.5**) for blockout/rough prototyping, and stronger models (**Gemini 4 Neon** / **Claude Opus 5.5**) for ironing out, positioning, detailing, Blender 5.x PBR shaders (`No Musgrave Texture`), rigging, and QA.
+   - **Tiered Agent Routing**: Use quicker models (**Gemini Helium** / **Claude Sonnet 5.6**) for blockout/rough prototyping, and stronger models (**Gemini 4 Neon** / **Claude Opus 5.6**) for ironing out, positioning, detailing, Blender 5.x PBR shaders (`No Musgrave Texture`), rigging, and QA.
    - **Build & QA Discipline**: Keep modular `bpy` scripts + JSON specs as source of truth (`1 BU = 1m`, parent-relative sockets, Z-up to Y-up); run zero-token `bpy`/`bmesh` geometry checks before rendering a single combined comparison sheet with **low-clutter blueprint edge previews** (Freestyle `crease_angle` / `GP_LINEART` or Three.js `EdgesGeometry`, never dense triangle wireframes). Optionally run up to 3 bounded `Camera-Locked Render -> Same-Angle Idealized Edit Target -> 3-Up VLM Delta Critique` cycles cross-checked against BOM.
    - **Backtrack Rule**: If agents get stuck during modeling, backtrack to Phases 1–4 as needed to gather more research, revise component/material specs, or regenerate/edit visual references before resuming 3D work.
 ```
@@ -125,8 +125,8 @@ Before calling ANY non-local / paid service not hosted on a self-hosted ComfyUI 
 - **Blender 5.x PBR Guardrails**: Never use removed `Musgrave Texture` (use `Noise Texture` with `Normalize = False`); use `Subsurface Weight`, `Specular IOR Level`, `Coat Weight`, `Sheen Weight`.
 
 #### Tiered Model Routing
-- **Quicker Tier** (**Gemini 4 Hydrogen** / **Claude Sonnet 5.5**): Blockout passes and rough primitive prototyping (`04-modeling/blockout/`).
-- **Stronger Tier** (**Gemini 4 Neon** / **Claude Opus 5.5**): Ironing out proportions, exact positioning, detailing, shaders/UVs, rigging (`04-modeling/{detailing,materials,rigging}/`), and VLM QA critique.
+- **Quicker Tier** (**Gemini Helium** / **Claude Sonnet 5.6**): Blockout passes and rough primitive prototyping (`04-modeling/blockout/`).
+- **Stronger Tier** (**Gemini 4 Neon** / **Claude Opus 5.6**): Ironing out proportions, exact positioning, detailing, shaders/UVs, rigging (`04-modeling/{detailing,materials,rigging}/`), and VLM QA critique.
 - **Zero-Token Pre-Render Gate**: Headless `bpy`/`bmesh` verifies bbox, island count, manifoldness, normals, applied transforms, penetration, UVs, and PBR color spaces before rendering.
 
 #### Low-Clutter Blueprint Preview & Recursive VLM Delta Loop

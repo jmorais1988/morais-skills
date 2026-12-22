@@ -2,18 +2,18 @@
 
 Orchestrator + Executor recipes for Claude Code using `opusplan` (T1), `.claude/agents/*.md` worktree-isolated subagents (T2), Agent Teams (T3), and headless `claude -p` pipelines (T4).
 
-Model stack & effort note (from [`subagent-models`](../../subagent-models/SKILL.md), checked **`2026-12-19`**):
-- **Everyday / Antigravity stack:** `claude-opus-5-5` ($4/$20) + `claude-sonnet-5-5` ($2/$10). In Claude Code, the alias `opus` resolves to **`claude-opus-5-5`**, not `claude-fable-5-2`.
-- **Anthropic API & Claude Code extras:** `claude-fable-5-2` ($8/$40) is the public frontier ceiling for hardest architecture/security sign-off (pin `model: claude-fable-5-2` explicitly so it does not downgrade), and `claude-haiku-5-5` ($0.10/$0.50) is the fast Scout / trivial-nit tier (20x cheaper than Sonnet).
-- **Effort levels & harness mismatch:** `--effort low | medium | high | xhigh | max` works natively on **all four** models (`claude-fable-5-2`, `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`) in Claude Code and the Anthropic API. By contrast, **Antigravity caps Claude at `high`** (no `xhigh`/`max`) and omits `claude-fable-5-2` and `claude-haiku-5-5`.
-- **Always-on adaptive thinking:** across the whole 5.5 / Fable 5.2 family, thinking is always on and rejects `disabled`.
+Model stack & effort note (from [`subagent-models`](../../subagent-models/SKILL.md), checked **`2026-12-22`**):
+- **Core stack:** `claude-opus-5-6` ($4/$20) + `claude-sonnet-5-6` ($2/$10). In Claude Code, the aliases `opus`, `sonnet`, and `haiku` resolve to `claude-opus-5-6`, `claude-sonnet-5-6`, and `claude-haiku-5-5` respectively (`claude-fable-5-2` is obsolete — use `claude-opus-5-6` for all frontier planning, review, and ceiling sign-off).
+- **Anthropic API & Claude Code Scout tier:** `claude-haiku-5-5` ($0.10/$0.50) is the fast Scout / trivial-nit tier (20x cheaper than Sonnet).
+- **Effort levels & harness mismatch:** `--effort low | medium | high | xhigh | max` works natively on **all three** active models (`claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5`) in Claude Code and the Anthropic API (all default to `medium`). By contrast, **Antigravity caps Claude at `high`** (no `xhigh`/`max`) and omits `claude-haiku-5-5`.
+- **Always-on adaptive thinking:** across Opus 5.6, Sonnet 5.6, and Haiku 5.5, thinking is always on and rejects `disabled`.
 
 ---
 
 ## 1. T1: Two-Phase `opusplan` / Plan Mode
 
-- Run Plan Mode on `claude-opus-5-5` (`effort: high` or `xhigh`) for everyday architecture/decomposition, or pin `claude-fable-5-2` (`effort: high` or `xhigh`) for the hardest design/security plans.
-- Switch to `claude-sonnet-5-5` (`effort: high`) for execution (`medium` for mechanical slices, `xhigh` for tricky slices in Claude Code / API).
+- Run Plan Mode on `claude-opus-5-6` (`effort: high`, or `xhigh` for the hardest design/security plans).
+- Switch to `claude-sonnet-5-6` (`effort: high`) for execution (`medium` for mechanical slices, `xhigh` for tricky slices in Claude Code / API).
 - Set `CLAUDE_CODE_SUBAGENT_EFFORT` when you want a default effort floor/cap for spawned subagents that omit frontmatter `effort`.
 
 ---
@@ -36,7 +36,7 @@ Locate the exact files, line ranges, symbols, and existing test commands relevan
 Return a concise structured map with zero code edits and zero speculation.
 ```
 
-*(Cap Scout at `medium`; on Antigravity where `claude-haiku-5-5` is unavailable, use `claude-sonnet-5-5` at `low`/`medium`.)*
+*(Cap Scout at `medium`; on Antigravity where `claude-haiku-5-5` is unavailable, use `claude-sonnet-5-6` at `low`/`medium`.)*
 
 ### `.claude/agents/slice-executor.md`
 
@@ -44,7 +44,7 @@ Return a concise structured map with zero code edits and zero speculation.
 ---
 name: slice-executor
 description: Executes one bounded implementation slice inside an isolated git worktree and runs its verification commands.
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 isolation: worktree
 tools: [Read, Edit, Write, Bash, Grep, Glob]
@@ -64,7 +64,7 @@ You are a bounded Slice Executor. Follow the provided Slice Brief strictly:
 ---
 name: verifier
 description: Fresh-context high-stakes verifier that audits git diffs and reruns deterministic checks independently.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: xhigh
 tools: [Read, Grep, Glob, Bash]
 ---
@@ -74,7 +74,7 @@ You are an independent Verifier. Never trust Executor summaries.
 3. Return a Pass/Fail verdict listing exact `file:line` defects if anything fails or violates scope.
 ```
 
-*(Use `effort: medium` for routine UI/tooling reviews, `effort: high` for standard reviews, and `effort: xhigh` for high-risk reviews — or pin `model: claude-fable-5-2` with `effort: xhigh` for highest-stakes ceiling sign-off on Anthropic API / Claude Code. On Antigravity, cap `claude-opus-5-5` at `high`.)*
+*(Use `effort: medium` for routine UI/tooling reviews, `effort: high` for standard reviews, and `effort: xhigh` — or `max` on Anthropic API / Claude Code — for highest-stakes ceiling sign-off. On Antigravity, cap `claude-opus-5-6` at `high`.)*
 
 ### `.claude/agents/fixer.md`
 
@@ -82,7 +82,7 @@ You are an independent Verifier. Never trust Executor summaries.
 ---
 name: fixer
 description: Targeted defect fixer for verifier or gate failures inside an isolated git worktree.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 isolation: worktree
 tools: [Read, Edit, Write, Bash, Grep, Glob]
@@ -93,7 +93,7 @@ You are a targeted Fixer handling verified defects from a review or gate failure
 3. Stop and escalate to the Orchestrator if fixing requires architectural changes outside the failing invariant.
 ```
 
-*(Escalate to `effort: xhigh` for subtle concurrency/security bugs, or `claude-fable-5-2` at ceiling stakes. For trivial lint/formatting/typo nits only, spawn a lightweight fixer on `claude-haiku-5-5` at `effort: low` in Claude Code / API, or `claude-sonnet-5-5` at `effort: low` on Antigravity.)*
+*(Escalate to `effort: xhigh` for subtle concurrency/security bugs on Claude Code / API. For trivial lint/formatting/typo nits only, spawn a lightweight fixer on `claude-haiku-5-5` at `effort: low` in Claude Code / API, or `claude-sonnet-5-6` at `effort: low` on Antigravity.)*
 
 ---
 
@@ -143,16 +143,16 @@ claude -p \
 # Isolated Executor slice (use --effort xhigh for tricky slices, or --effort medium for mechanical work)
 claude -p \
   --worktree slice-auth-refresh \
-  --model claude-sonnet-5-5 \
+  --model claude-sonnet-5-6 \
   --effort high \
   --output-format json \
   --json-schema "$SLICE_SCHEMA" \
   "Execute this Slice Brief strictly and return JSON: $(cat briefs/auth-refresh.json)"
 
 # Independent Verifier on merged integration branch (read-only audit + tests)
-# Swap to --model claude-fable-5-2 --effort xhigh for highest-stakes ceiling sign-off.
+# Escalate to --effort max for highest-stakes ceiling sign-off if needed.
 claude -p \
-  --model claude-opus-5-5 \
+  --model claude-opus-5-6 \
   --effort xhigh \
   --output-format json \
   "Audit git diff main..HEAD against briefs/auth-refresh.json and run its verification commands."
@@ -160,12 +160,12 @@ claude -p \
 # Targeted Fixer on real defects (use --effort xhigh for subtle bugs)
 claude -p \
   --worktree fix-auth-refresh \
-  --model claude-opus-5-5 \
+  --model claude-opus-5-6 \
   --effort high \
   --output-format json \
   "Fix ONLY these verified defects and re-run affected checks: $(cat out/defects.json)"
 
-# Trivial lint/typo nit Fixer (Claude Code / API) — use claude-sonnet-5-5 --effort low on Antigravity
+# Trivial lint/typo nit Fixer (Claude Code / API) — use claude-sonnet-5-6 --effort low on Antigravity
 claude -p \
   --worktree fix-auth-nits \
   --model claude-haiku-5-5 \

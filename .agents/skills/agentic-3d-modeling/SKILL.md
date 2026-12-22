@@ -92,8 +92,8 @@ Execute in strict chain order using [references/visual-pipeline.md](./references
 ### Phase 5: Tiered Modeling, Low-Clutter Blueprint QA & Recursive Self-Improvement
 Follow [references/modeling-and-qa.md](./references/modeling-and-qa.md):
 1. **Tiered Model Routing**:
-   - **Quicker models** (**Gemini 4 Hydrogen** / **Claude Sonnet 5.5**): Blockout (`04-modeling/blockout/`) and rough primitive prototyping.
-   - **Stronger models** (**Gemini 4 Neon** / **Claude Opus 5.5**): Positioning, detailing, Blender 5.x PBR shaders/UVs (`No Musgrave Texture`), rigging (`04-modeling/{detailing,materials,rigging}/`), and VLM QA.
+   - **Quicker models** (**Gemini Helium** / **Claude Sonnet 5.6**): Blockout (`04-modeling/blockout/`) and rough primitive prototyping.
+   - **Stronger models** (**Gemini 4 Neon** / **Claude Opus 5.6**): Positioning, detailing, Blender 5.x PBR shaders/UVs (`No Musgrave Texture`), rigging (`04-modeling/{detailing,materials,rigging}/`), and VLM QA.
 2. **Script-First & Pre-Render Gate**: Keep modular `bpy` scripts (`04-modeling/scripts/`) + JSON specs as source of truth (`1 BU = 1m`, parent-relative sockets, Z-up to Y-up `.glb`/`.fbx`). Run zero-token `bmesh` checks before rendering.
 3. **Low-Clutter Blueprint Preview & Recursive VLM Loop**: Render **one combined comparison sheet** (`05-qa-renders/`) featuring clean **silhouette + sharp/crease edges** (Blender 5.x `Freestyle` `crease_angle` / `GP_LINEART`, or `THREE.EdgesGeometry` in Three.js—never dense triangle wireframes). Optionally run up to **3 cycles** of `Camera-Locked Render -> Same-Angle Idealized Edit Target (recursive-targets/) -> 3-Up VLM Delta Critique`, cross-checked against BOM to block hallucinations.
 

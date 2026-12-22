@@ -44,11 +44,11 @@ Execute Phase 5 in strict pass order: `blockout -> detailing -> materials -> rig
 
 | Pass | Assigned Model Tier | Responsibilities & Output Directory |
 |---|---|---|
-| **1. Blockout & Rough Prototyping** | **Quicker Tier** (**Gemini 4 Hydrogen** / **Claude Sonnet 5.5**) | Parametric `bpy` primitives, overall proportions, socket hierarchy, and rough assembly in `04-modeling/blockout/`. |
-| **2. Ironing Out, Positioning & Detailing** | **Stronger Tier** (**Gemini 4 Neon** / **Claude Opus 5.5**) | Exact part seating/clearances, bevels, cutouts, chamfers, fasteners, and complex booleans in `04-modeling/detailing/`. |
-| **3. Materials, UVs & Rigging** | **Stronger Tier** (**Gemini 4 Neon** / **Claude Opus 5.5**) | Blender 5.x `Principled BSDF` scripts grounded in `material-studies/`, UV packing, armatures, constraints, and `motion-frames/` joint limits in `04-modeling/{materials,rigging}/`. |
+| **1. Blockout & Rough Prototyping** | **Quicker Tier** (**Gemini Helium** / **Claude Sonnet 5.6**) | Parametric `bpy` primitives, overall proportions, socket hierarchy, and rough assembly in `04-modeling/blockout/`. |
+| **2. Ironing Out, Positioning & Detailing** | **Stronger Tier** (**Gemini 4 Neon** / **Claude Opus 5.6**) | Exact part seating/clearances, bevels, cutouts, chamfers, fasteners, and complex booleans in `04-modeling/detailing/`. |
+| **3. Materials, UVs & Rigging** | **Stronger Tier** (**Gemini 4 Neon** / **Claude Opus 5.6**) | Blender 5.x `Principled BSDF` scripts grounded in `material-studies/`, UV packing, armatures, constraints, and `motion-frames/` joint limits in `04-modeling/{materials,rigging}/`. |
 | **4. Pre-Render Geometry Gate** | **Zero-Token Deterministic Script** (`0` LLM tokens) | Headless `bpy`/`bmesh` validation + single combined comparison sheet with low-clutter blueprint preview. |
-| **5. VLM QA & Recursive Refinement** | **Stronger Tier** (**Gemini 4 Neon** / **Claude Opus 5.5**) | Score binary rubrics + run bounded recursive delta loop (`<= 3` cycles) in `05-qa-renders/qa-report.md`. |
+| **5. VLM QA & Recursive Refinement** | **Stronger Tier** (**Gemini 4 Neon** / **Claude Opus 5.6**) | Score binary rubrics + run bounded recursive delta loop (`<= 3` cycles) in `05-qa-renders/qa-report.md`. |
 
 ---
 
