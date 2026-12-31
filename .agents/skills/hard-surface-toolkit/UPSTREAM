@@ -1,6 +1,6 @@
 repo=scenario-labs/skills
 branch=main
-commit=ba5474f9524b504f77834029e88bc6eac863325d
+commit=e873613a66c4571f9619fea4b524a8c266913867
 path=LICENSE:vendor/LICENSE
 path=skills/dcc/blender/scenario-blender-hard-surface:vendor/scenario-blender-hard-surface
 path=skills/dcc/blender/scenario-blender-expert:vendor/scenario-blender-expert
