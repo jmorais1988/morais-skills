@@ -15,7 +15,7 @@ Personal collection of AI agent skills. Each skill lives in `.agents/skills/<nam
 | `hard-surface-toolkit` | Cutters, bevels and weighted normals for hard-surface parts, with a bpy toolkit and shading gates |
 | `image-to-sculpt` | One image to a watertight sculpt measured against it, with registered generated views, Blender replay, films and exports |
 | `orchestrator-executor` | Five-role Orchestrator + Executor workflows (Orchestrator, Scout, Executor, Verifier, Fixer), per-provider submodel delegation, slice contracts, worktree isolation and harness playbooks |
-| `pixelworks` | Drive the `pixelworks` MCP server (Retro Diffusion local/cloud generation, headless Aseprite workbench and Krita bridge) for pixel art, animation, tilemaps and painting |
+| `pixelworks` | Drive the `pixelworks` MCP server (Retro Diffusion Studio 2.0 and legacy v15 generation, headless Aseprite workbench and Krita bridge) for pixel art, animation, tilemaps and painting |
 | `subagent-models` | Choosing model and reasoning effort for subagents |
 | `syntaxsplat` | Procedural Gaussian-splat scenes written as SDF code, with baked light, pixel-art pass and .ply export |
 | `text-to-cad` | When to use parametric CAD (build123d, STEP, manufacturing checks) instead of Blender, and how to install the text-to-cad plugin |

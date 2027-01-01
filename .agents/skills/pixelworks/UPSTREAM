@@ -1,6 +1,6 @@
 repo=jmorais1988/pixelworks-mcp
 branch=main
-commit=17581bee14083412a7d6fe86b549ef4c3f41bfc5
+commit=298c5c1ce77e5d0c21327fcf7ffac8a4d1d8c533
 path=LICENSE:vendor/LICENSE
 path=README.md:vendor/README.md
 path=DEVELOPMENT.md:vendor/DEVELOPMENT.md
