@@ -4,6 +4,7 @@ Personal collection of AI agent skills. Each skill lives in `.agents/skills/<nam
 
 | Skill | Purpose |
 | --- | --- |
+| `agent-sprite-forge` | 2D game art production suite: characters, sprites, video-to-sprite animations, top-down/side-scroll/HD-2D maps, playable browser stages, multi-provider media routing and code-drawn 2D art |
 | `agentic-3d-modeling` | Phase-gated 3D asset production workflow (research, BOM/material specs, chained visual breakdown, Blender/Three.js modeling, blueprint QA and recursive VLM refinement) |
 | `anymachine` | Reference-first order of work for building machines and many-part props in Blender as one build script |
 | `auditing-3d-geometry` | Verify 3D models are connected, clean and match references before calling them done |
@@ -14,6 +15,7 @@ Personal collection of AI agent skills. Each skill lives in `.agents/skills/<nam
 | `hard-surface-toolkit` | Cutters, bevels and weighted normals for hard-surface parts, with a bpy toolkit and shading gates |
 | `image-to-sculpt` | One image to a watertight sculpt measured against it, with registered generated views, Blender replay, films and exports |
 | `orchestrator-executor` | Five-role Orchestrator + Executor workflows (Orchestrator, Scout, Executor, Verifier, Fixer), per-provider submodel delegation, slice contracts, worktree isolation and harness playbooks |
+| `pixelworks` | Drive the `pixelworks` MCP server (Retro Diffusion local/cloud generation, headless Aseprite workbench and Krita bridge) for pixel art, animation, tilemaps and painting |
 | `subagent-models` | Choosing model and reasoning effort for subagents |
 | `syntaxsplat` | Procedural Gaussian-splat scenes written as SDF code, with baked light, pixel-art pass and .ply export |
 | `text-to-cad` | When to use parametric CAD (build123d, STEP, manufacturing checks) instead of Blender, and how to install the text-to-cad plugin |
@@ -23,10 +25,12 @@ Personal collection of AI agent skills. Each skill lives in `.agents/skills/<nam
 
 | Skill | Upstream | Vendored files |
 | --- | --- | --- |
+| `agent-sprite-forge` | [0x0funky/agent-sprite-forge](https://github.com/0x0funky/agent-sprite-forge) (MIT) | `vendor/`: `skills/` (all five skills: `generate2dsprite`, `video2dsprite`, `generate2dmap`, `generate2dmedia`, `codeart2d`; not `src/` media or `tests/`), `requirements.txt`, `requirements-codeart.txt`, `THIRD_PARTY_NOTICES.md`, `LICENSE` |
 | `anymachine` | [apekshik/anymachine](https://github.com/apekshik/anymachine) (MIT) | `PIPELINE.md`, `LICENSE` |
 | `hard-surface-toolkit` | [scenario-labs/skills](https://github.com/scenario-labs/skills) (MIT) | `vendor/`: `scenario-blender-hard-surface` and `scenario-blender-expert` (docs and bpy scripts), `LICENSE` |
 | `hard-surface-props` | [arjun988/blender-skills](https://github.com/arjun988/blender-skills) (MIT) | `vendor/`: `hard-surface`, `vehicle-artist`, `rigging/references/mechanical-rig.md`, `LICENSE` |
 | `image-to-sculpt` | [gokayfem/image-to-sculpt](https://github.com/gokayfem/image-to-sculpt) (MIT) | `vendor/`: `image-to-sculpt` (skill, references, templates, `i2s` CLI and Blender script), `LICENSE` |
+| `pixelworks` | [jmorais1988/pixelworks-mcp](https://github.com/jmorais1988/pixelworks-mcp) (MIT) | `vendor/`: `README.md`, `DEVELOPMENT.md`, `LICENSE` (the MCP server itself is installed separately) |
 | `syntaxsplat` | [iamvillain/SyntaxSplat](https://github.com/iamvillain/SyntaxSplat) (MIT) | `vendor/`: the browser app (engine, scenes, docs, `tools/shoot.mjs`; not `screenshots/`), upstream `CLAUDE.md` as `UPSTREAM-CLAUDE.md`, `LICENSE` |
 | `text-to-cad` | [earthtojake/text-to-cad](https://github.com/earthtojake/text-to-cad) (MIT) | None. It's a plugin that needs its `cad` CLI, so the skill only routes to it and explains how to install it |
 
