@@ -1,0 +1,11 @@
+repo=siliconjungle/shapeshift-labs-ink-studio
+branch=main
+commit=c08e70f6eaac3a0b295ab6e936876412cbd940a0
+path=LICENSE:vendor/LICENSE
+path=README.md:vendor/README.md
+path=docs/agent-projects.md:vendor/docs/agent-projects.md
+path=docs/animated-splat-fields.md:vendor/docs/animated-splat-fields.md
+path=docs/browser-renderer.md:vendor/docs/browser-renderer.md
+path=docs/character-rigs.md:vendor/docs/character-rigs.md
+path=docs/impostor-atlases.md:vendor/docs/impostor-atlases.md
+path=docs/sprite-reconstruction.md:vendor/docs/sprite-reconstruction.md

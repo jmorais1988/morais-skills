@@ -16,6 +16,7 @@ Personal collection of AI agent skills. Each skill lives in `.agents/skills/<nam
 | `image-to-sculpt` | One image to a watertight sculpt measured against it, with registered generated views, Blender replay, films and exports |
 | `orchestrator-executor` | Five-role Orchestrator + Executor workflows (Orchestrator, Scout, Executor, Verifier, Fixer), per-provider submodel delegation, slice contracts, worktree isolation and harness playbooks |
 | `pixelworks` | Drive the `pixelworks` MCP server (Retro Diffusion Studio 2.0 and legacy v15 generation, headless Aseprite workbench and Krita bridge) for pixel art, animation, tilemaps and painting |
+| `shapeshift-labs-ink-studio` | Sculpt signed-distance solids into pixel-art Gaussian splats with rigging, animated splat fields, SDF-to-GLB export, 8-direction sprite atlases, pixel paint round-trips and pixel-art QA |
 | `subagent-models` | Choosing model and reasoning effort for subagents |
 | `syntaxsplat` | Procedural Gaussian-splat scenes written as SDF code, with baked light, pixel-art pass and .ply export |
 | `text-to-cad` | When to use parametric CAD (build123d, STEP, manufacturing checks) instead of Blender, and how to install the text-to-cad plugin |
@@ -31,6 +32,7 @@ Personal collection of AI agent skills. Each skill lives in `.agents/skills/<nam
 | `hard-surface-props` | [arjun988/blender-skills](https://github.com/arjun988/blender-skills) (MIT) | `vendor/`: `hard-surface`, `vehicle-artist`, `rigging/references/mechanical-rig.md`, `LICENSE` |
 | `image-to-sculpt` | [gokayfem/image-to-sculpt](https://github.com/gokayfem/image-to-sculpt) (MIT) | `vendor/`: `image-to-sculpt` (skill, references, templates, `i2s` CLI and Blender script), `LICENSE` |
 | `pixelworks` | [jmorais1988/pixelworks-mcp](https://github.com/jmorais1988/pixelworks-mcp) (MIT) | `vendor/`: `README.md`, `DEVELOPMENT.md`, `LICENSE` (the MCP server itself is installed separately) |
+| `shapeshift-labs-ink-studio` | [siliconjungle/shapeshift-labs-ink-studio](https://github.com/siliconjungle/shapeshift-labs-ink-studio) (MIT) | `vendor/`: `README.md`, `LICENSE`, and curated `docs/` guides (`agent-projects.md`, `animated-splat-fields.md`, `browser-renderer.md`, `character-rigs.md`, `impostor-atlases.md`, `sprite-reconstruction.md`); the Node/CLI package itself is installed separately |
 | `syntaxsplat` | [iamvillain/SyntaxSplat](https://github.com/iamvillain/SyntaxSplat) (MIT) | `vendor/`: the browser app (engine, scenes, docs, `tools/shoot.mjs`; not `screenshots/`), upstream `CLAUDE.md` as `UPSTREAM-CLAUDE.md`, `LICENSE` |
 | `text-to-cad` | [earthtojake/text-to-cad](https://github.com/earthtojake/text-to-cad) (MIT) | None. It's a plugin that needs its `cad` CLI, so the skill only routes to it and explains how to install it |
 
