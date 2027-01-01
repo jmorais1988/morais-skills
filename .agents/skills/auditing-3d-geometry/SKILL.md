@@ -1,77 +1,99 @@
 ---
 name: auditing-3d-geometry
-description: Use when reviewing, finishing, or claiming a 3D model (Blender, kitbash, hard-surface, vehicle, prop) matches a reference or is "done" - before saying parts are connected, clean, non-overlapping, or a percentage confident; also when a user reports overlapping, floating, buried, clipping, or badly blended parts.
+description: Use when reviewing, finishing, or claiming a 3D model (Blender, kitbash, hard-surface, architectural joint, prop, vehicle) matches a reference or is "done" - before saying parts are connected, clean, non-overlapping, or a percentage confident; also when a user reports overlapping, floating, buried, clipping, z-fighting, inverted, or badly blended parts.
 ---
 
 # Auditing 3D Geometry
 
 ## Overview
 
-Eyes at 5 m and bounding boxes cannot see a 1-5 cm penetration, a lens sunk into its bezel, or a
-block that meets its neighbours at bare seams. **Only mesh-level tests and close-range isolated
-shots count as evidence.** A confidence number stated without both is a guess.
+Wide renders and bounding boxes cannot see a 1–5 cm penetration, a part sunk into its housing,
+coplanar z-fighting, an inverted closed shell, or a strut that stops short of its collar.
+**Only mesh-level tests and isolated close-range junction shots count as evidence.** A confidence
+number stated without both is a guess.
 
 ## When to Use
 
-- About to write "everything matches", "all parts connected", "N% confident"
-- After adding, moving, scaling, or mirroring any part
-- User says: overlapping, colliding, clipping, floating, buried, disconnected, "doesn't merge"
-- Not for: sculpting/topology quality, UV/texture review (different problems)
+- About to write "everything matches", "all parts connected", "N% confident", or "done"
+- After adding, moving, scaling, mirroring, or decimating any part
+- User reports: overlapping, colliding, clipping, floating, buried, disconnected, z-fighting, or inside-out parts
+- Not for: sculpting/topology aesthetics or UV/texture review (different problems)
+
+## How to Run
+
+Run inside Blender via `blender-mcp` (`execute_blender_code`) or headless `blender -b file.blend --python ...`:
+
+```python
+import sys
+sys.path.insert(0, "<path-to-auditing-3d-geometry-folder>")
+import mesh_audit, viewport_shots
+
+report = mesh_audit.run(tol=0.003, gap=0.02, ground_z=0.0)  # ground_z=None for wall/ceiling props
+pairs = viewport_shots.junction_pair("housing_joint", only=("Housing", "Bracket", "Fastener"))
+clr = mesh_audit.clearance(("Door",), against=("Frame", "Wall"), min_clearance=0.01)
+```
+
+`blender_socket.py` is an optional fallback only for legacy localhost socket bridges (`BLENDER_SOCKET_HOST`/`BLENDER_SOCKET_PORT`).
 
 ## Procedure (do all four, in order)
 
-1. **Run the tool.** `mesh_audit.py` (this folder) inside Blender - see its docstring. It reports
-   INTERSECT (cross-assembly penetration), BURIED, FLOATING, GAP, ASYMMETRY, BELOWGROUND using BVH
-   triangle overlap and ray-parity containment on evaluated meshes. Define `groups` for real
-   assemblies (frame+crossmembers, wheel hub+rim); do not silence a hit by widening a group.
-2. **Triage every INTERSECT/BURIED line** into one of: *defect* (fix), *hidden join* (both parts'
-   overlap fully enclosed by a third solid, kitbash-acceptable), *seated part* (lens in bezel:
-   acceptable ONLY if the receiving part has a matching recess, otherwise cut one with a boolean).
-   Write the triage down; "expected nesting" without the enclosing part named is not a triage.
-3. **Junction shots.** For every place three or more parts meet (cowl-mirror-windshield frame,
-   bumper-fender-flare, tire-arch-flare) take an isolated shot at <= 1.5 m camera distance in
-   SOLID and in WIREFRAME with x-ray, hiding everything but the parts and their neighbours
-   (`viewport_shots.py`: `shot(name, view, mode, only=(...), dist=..., target=...)`).
-   Look for: seam lines that outline a box, surfaces of one part passing through another, a
-   part that stops short of what it should touch, primitives sharing no edge with their neighbour.
-4. **Moving-part clearance.** Wheels, doors, steering, hinged/rotating parts must have measured
-   clearance (>= 10 mm, or the reference's) from every non-assembly part. The tool reports
-   contact; check the rest with an explicit min-distance query.
+1. **Run `mesh_audit.run(...)`.** Inspects evaluated world-space meshes visible in both viewport and render (`visible_get() and not hide_render`). Reports:
+   - `INTERSECT` — cross-assembly penetration deeper than `tol` (handles both closed and open/non-watertight meshes plus face-to-face piercing)
+   - `BURIED` — a part lies >= 98% inside a closed mesh
+   - `INSIDE_OUT` — closed mesh has negative signed volume (inverted winding)
+   - `ZFIGHT` — same-facing coplanar overlap within `zfight_gap` (default 2 mm)
+   - `FLOATING` / `GAP` — touches nothing or stops between `tol` and `gap`
+   - `ASYMMETRY` — mirror mismatch (`.L`/`.R` and `_L`/`_R` across X; `_1`/`_-1` across Y; `sym_axis="auto"`)
+   - `BELOWGROUND` — below `ground_z` (pass `ground_z=None` for suspended/wall/ceiling props)
+   - `THIN` / `FOLD` — optional with `check_organic=True` (or standalone `mesh_audit.check_organic(...)`)
+   Define `groups` for real assemblies (frame+crossmembers, hub+rim); do not silence a hit by widening a group.
+2. **Triage every `INTERSECT` / `BURIED` / `INSIDE_OUT` / `ZFIGHT` line** into one of:
+   - *defect* (fix, then re-run from Step 1)
+   - *hidden join* (overlap fully enclosed by a third solid — name the enclosing object)
+   - *seated part* (e.g., lens or gauge in bezel — acceptable ONLY if the receiving part has a matching recess; otherwise cut one)
+   "Expected nesting" without naming the enclosing part or recess is not a triage.
+3. **Junction shots.** For every junction where 3+ parts meet (mount-brace-collar, frame-hinge-panel, trim-wall-corner), run `viewport_shots.junction_pair(name, only=(...), view='ISO_FL')`. It auto-frames the isolated parts and renders a solid+wire and wireframe+x-ray pair (OpenGL in GUI Blender, `BLENDER_WORKBENCH` in headless `blender -b`), then restores visibility and removes its temporary `ShotCam`. Pass `convention='x_forward'` only for legacy +X-front scenes. Look for: box seam lines, surfaces piercing neighbours, members stopping short, and primitives sharing no edge with their neighbour.
+4. **Moving-part clearance.** For doors, lids, drawers, hinges, wheels, levers, or rotating assemblies, run `mesh_audit.clearance(moving, against=..., min_clearance=0.01)` (or the spec's clearance). Verify every violation is resolved.
 
-Claim done only when steps 1-4 produce zero unresolved defects and the triage list is written.
+## Required Audit Output
+
+Claim done only when Steps 1–4 finish with zero unresolved defects and your reply includes:
+1. **Mesh audit summary:** parts checked, open/non-watertight count, findings by type.
+2. **Triage table:** every remaining `INTERSECT` / `BURIED` / `ZFIGHT` / `INSIDE_OUT` hit with classification (*defect* / *hidden join* / *seated part*) and enclosing object or recess.
+3. **Junction shot paths:** the `*_solid.png` / `*_wire.png` files inspected.
+4. **Clearance summary:** checked moving parts, minimum measured clearance, and any violations (or `N/A — static prop`).
 
 ## Quick Reference
 
 | Symptom in report | Usual cause | Fix |
 |---|---|---|
-| `INTERSECT tire <-> body/step/floor` | body panel or step modelled through wheel travel | move/shorten part, keep >= 10 mm clearance |
-| `INTERSECT lens <-> bezel/ring` | stacked solids instead of a seated lens | boolean recess in bezel, lens thickness inside it |
-| `BURIED small part <-> big block` | part placed inside a solid primitive (block, tub) | cut cavity or move part to the surface |
-| `FLOATING` / `GAP` | mount forgotten, part scaled about wrong origin | add bracket/base or snap to surface |
-| box seam lines at a junction | primitive placed, never blended | extend/bevel/merge or add trim covering the seam |
-| `0 tri pairs` but `% inside` | open (non-watertight) mesh confuses containment | check report's open-mesh list; test the other way |
+| `INTERSECT` (volume or open-mesh/plane) | overlapping solids, or strut/panel piercing a flat face | trim/shorten member, cut recess, or keep >= 10 mm clearance |
+| `BURIED` | small part placed inside a solid block/housing | cut cavity or snap part to exterior surface |
+| `INSIDE_OUT` | mirrored scale or bad winding on closed shell | apply scale, recalc normals outside |
+| `ZFIGHT` | two same-facing faces within 2 mm (overlapping trim/decals/slabs) | butt-join edges, delete hidden overlap, or offset >= 10 mm |
+| `FLOATING` / `GAP` | mount forgotten, wrong pivot/origin, or free-space endpoint | add bracket/collar or compute endpoint from attaching solid |
+| `THIN` / `FOLD` | paper-thin procedural wall or folded spikes | thicken shell or rebuild using star-shaped displacement |
+| box seam lines at a junction | primitive placed against neighbour, never blended | bevel/merge or add trim covering the seam |
 
 ## Common Mistakes
 
-- Trusting the axis-aligned bounding box: it cannot tell touching from penetrating.
-- Judging close-ups at 4-9 m distance without isolating the parts.
-- Excusing geometry with "at the stylized level" - style never licenses interpenetration.
-- Editing object location/scale when the mesh is stored in world coordinates (part flies away).
-- Stopping after the user's reported items instead of running the full audit again.
-- Auditing a few merged meshes. The tool compares objects, so contacts *inside* one merged mesh, such as every strut of a generated frame merged per material, are invisible to it. Write one debug object per part, tagged by assembly, audit those, and delete them afterwards.
-- Auditing objects hidden from render: `mesh_audit.run` skips `hide_render = True` objects, so the report shows "0 parts". Keep audit objects render-visible during the run.
-- Computing a member's end as an offset in free space ("joint + 0.2 m up") instead of from the part it attaches to. This is the usual source of FLOATING/GAP on struts and legs. End members inside fittings, collars or balls.
+- Trusting axis-aligned bounding boxes or wide hero shots to judge contacts.
+- Excusing clipping as "stylized" — style never licenses interpenetration.
+- Stopping after fixing only the user's reported item instead of re-running Step 1.
+- Auditing merged meshes: contacts *inside* one merged object are invisible to per-object audits. Emit one debug object per part (tagged by assembly), audit those, then delete them.
+- Auditing objects hidden from render or Outliner (`hide_render = True` or eye toggled off): `mesh_audit.run` skips them and reports fewer parts.
+- Computing member endpoints as offsets in free space ("joint + 0.2 m up") instead of anchoring inside the fitting/collar/socket it joins.
 
 ## Generated rocks and organic props
 
-- **Thickness and fold check before accepting a procedural prototype.** Cast a ray inward along -normal from every face; less than ~15% of the size means paper-thin. Adjacent faces more than ~150 deg apart mean a fold.
-- **Build fractured rocks star-shaped.** Move each vertex only along its own direction, to the smooth minimum of the base radius and the fracture planes. Pushing along each plane's normal makes flaps.
-- **Seat rocks on the lowest ground under their footprint, and cull fully buried faces.** A squashed base plate sticks out as a sheet on slopes.
+- **Run `mesh_audit.check_organic(...)`** (or `run(..., check_organic=True)`): flags faces thinner than ~15% of object size (`THIN`) and adjacent faces bent > 150° (`FOLD`).
+- **Build fractured rocks star-shaped.** Move each vertex only along its own direction to the smooth minimum of base radius and fracture planes. Pushing along each plane's normal creates flaps.
+- **Seat rocks on the lowest ground under their footprint, and cull fully buried faces.**
 
 ## Red Flags - stop and run the procedure
 
 - "The remaining hits are expected nesting"
 - "Looks fine in the screenshot"
 - "Stylized, so close enough"
-- "I already checked that area" (after moving anything)
-- Any confidence percentage before the tool has run on the current state
+- "I already checked that area" (after moving or mirroring anything)
+- Any confidence percentage before `mesh_audit.run(...)` has run on the current state
