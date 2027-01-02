@@ -1,6 +1,6 @@
 repo=0x0funky/agent-sprite-forge
 branch=main
-commit=1aed56783f6394197f4008bebdd9225f7eba63bf
+commit=5fec55e849e05a789fd53aff0d6623ad94bebf38
 path=LICENSE:vendor/LICENSE
 path=THIRD_PARTY_NOTICES.md:vendor/THIRD_PARTY_NOTICES.md
 path=requirements.txt:vendor/requirements.txt
